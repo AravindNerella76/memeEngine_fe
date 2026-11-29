@@ -59,7 +59,7 @@ export function downscaleForPreview(file) {
  * @returns { status: 'idle'|'waiting'|'loading'|'ready'|'error', image, size, error, redraw }
  *          `image` keeps the last good picture while a new one is drawn, so the preview never blanks.
  */
-export function useManualPreview({ enabled, subjectFiles, reactionFile, payload }) {
+export function useManualPreview({ enabled, subjectFiles, reactionFile, reactionFile2 = null, payload }) {
   const [state, setState] = useState({ status: 'idle', image: null, size: null, error: null });
   const [nonce, setNonce] = useState(0);
   const control = useRef(null);
@@ -70,9 +70,10 @@ export function useManualPreview({ enabled, subjectFiles, reactionFile, payload 
         payload,
         subjects: subjectFiles.map(s => s.id),
         reaction: reactionFile?.file ? `${reactionFile.file.name}:${reactionFile.file.size}:${reactionFile.file.lastModified}` : null,
+        reaction2: reactionFile2?.file ? `${reactionFile2.file.name}:${reactionFile2.file.size}:${reactionFile2.file.lastModified}` : null,
         nonce
       }),
-    [payload, subjectFiles, reactionFile, nonce]
+    [payload, subjectFiles, reactionFile, reactionFile2, nonce]
   );
 
   useEffect(() => {
@@ -91,6 +92,7 @@ export function useManualPreview({ enabled, subjectFiles, reactionFile, payload 
         const form = new FormData();
         for (const s of subjectFiles) form.append('subjectImages', await downscaleForPreview(s.file));
         if (reactionFile?.file) form.append('reactionImage', await downscaleForPreview(reactionFile.file));
+        if (reactionFile2?.file) form.append('reactionImage2', await downscaleForPreview(reactionFile2.file));
         form.append('payload', JSON.stringify(payload));
         const ask = () => apiFetch(`${API_BASE}/api/memes/upload-and-preview`, { method: 'POST', body: form, signal: ctl.signal });
         let res = await ask();

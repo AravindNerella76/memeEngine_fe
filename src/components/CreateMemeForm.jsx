@@ -69,6 +69,58 @@ function LayoutGlyph({ type }) {
           {bar(3, 41, 34, 6)}
         </>
       )}
+      {type === 'three_band' && (
+        <>
+          {bar(3, 3, 34, 5)}
+          {box(3, 10, 10.5, 16)}
+          {box(14.75, 10, 10.5, 16)}
+          {box(26.5, 10, 10.5, 16)}
+          {bar(3, 28, 34, 7)}
+          {box(3, 37, 34, 10)}
+        </>
+      )}
+      {type === 'feature_band' && (
+        <>
+          {bar(3, 3, 34, 5)}
+          {box(3, 10, 18, 16)}
+          {box(23, 10, 14, 8.5)}
+          {box(23, 20, 14, 6)}
+          {bar(3, 28, 34, 7)}
+          {box(3, 37, 34, 10)}
+        </>
+      )}
+      {type === 'two_reactions' && (
+        <>
+          {box(3, 3, 16, 22)}
+          {box(21, 3, 16, 22)}
+          {bar(6, 18, 28, 5)}
+          {box(3, 28, 16, 19)}
+          {box(21, 28, 16, 19)}
+        </>
+      )}
+      {type === 'two_captions' && (
+        <>
+          {box(3, 3, 16, 26)}
+          {box(21, 3, 16, 26)}
+          {bar(5, 23, 12, 4)}
+          {bar(23, 23, 12, 4)}
+          {box(3, 32, 34, 15)}
+        </>
+      )}
+      {type === 'pair_rows' && (
+        <>
+          {box(3, 3, 16, 9)}
+          {box(21, 3, 16, 9)}
+          {bar(8, 9, 24, 3)}
+          {box(3, 14, 16, 9)}
+          {box(21, 14, 16, 9)}
+          {bar(8, 20, 24, 3)}
+          {box(3, 25, 16, 9)}
+          {box(21, 25, 16, 9)}
+          {bar(8, 31, 24, 3)}
+          {box(3, 37, 34, 10)}
+        </>
+      )}
       {type === 'custom' && (
         <>
           <rect x="3" y="3" width="34" height="44" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 3" />
@@ -96,6 +148,38 @@ function Step({ n, title, hint, children, done }) {
   );
 }
 
+/** How many subject pictures a layout takes, in words ("3 pictures", "2 to 8 pictures, in pairs"). */
+function pictureNeed(pick) {
+  if (!pick) return null;
+  if (pick.kind === 'saved') return { min: pick.item.slotCount, max: pick.item.slotCount, text: `${pick.item.slotCount} picture${pick.item.slotCount === 1 ? '' : 's'}` };
+  const p = pick.item;
+  if (p.slots) return { min: p.slots, max: p.slots, text: `${p.slots} pictures` };
+  return { min: p.minSlots, max: p.maxSlots, text: `${p.minSlots} to ${p.maxSlots} pictures${p.rowCaptions ? ', in pairs' : ''}` };
+}
+
+/** One choice in the layout list: a sketch (or the example it was learned from), its name and what it needs. */
+function LayoutChoice({ active, onPick, glyph, title, desc, need, warn }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onPick}
+      className={cn(
+        'flex items-start gap-3 rounded-lg border p-3.5 text-left transition-all duration-150',
+        active ? 'border-ink bg-marker-soft shadow-hard-sm' : 'border-line-strong bg-surface hover:border-ink'
+      )}
+    >
+      {glyph}
+      <span className="min-w-0">
+        <span className="block text-[13.5px] font-bold leading-tight">{title}</span>
+        <span className="mt-1 block text-[12px] leading-snug text-muted">{desc}</span>
+        {need && <span className={cn('mt-1.5 block font-mono text-[11.5px] font-semibold', warn ? 'text-bad' : 'text-ink/70')}>{need}</span>}
+      </span>
+    </button>
+  );
+}
+
 export default function CreateMemeForm({ onGenerated }) {
   useDocumentTitle('Create Meme');
   const toast = useToast();
@@ -119,6 +203,10 @@ export default function CreateMemeForm({ onGenerated }) {
 
   // Meme Type
   const [memeType, setMemeType] = useState('facts_collage');
+  // an exact layout instead of an automatic arrangement: 'page:<id>' (a ready-made page layout), 'saved:<id>', or ''
+  const [layoutPick, setLayoutPick] = useState('');
+  const [reactionFile2, setReactionFile2] = useState(null); // the right-hand reaction picture of a two-reaction layout
+  const [catalog, setCatalog] = useState({ pageLayouts: [], formats: [], loaded: false });
 
   // Design Specifications
   const [fontFamily, setFontFamily] = useState('Arial Black');
@@ -152,15 +240,16 @@ export default function CreateMemeForm({ onGenerated }) {
       setReactionContext(d.reactionContext);
       setPunchline(d.punchline);
       if (MEME_TYPES.some(t => t.id === d.memeType)) setMemeType(d.memeType);
+      if (/^(page|saved):[\w-]{1,64}$/.test(d.layoutPick)) setLayoutPick(d.layoutPick);
       setDraftRestored(true);
     }
     draftReady.current = true;
   }, []);
   useEffect(() => {
     if (!draftReady.current) return undefined;
-    const t = setTimeout(() => saveDraft({ topic, headline, statement, bulletPoints, reactionContext, punchline, memeType }), 500);
+    const t = setTimeout(() => saveDraft({ topic, headline, statement, bulletPoints, reactionContext, punchline, memeType, layoutPick }), 500);
     return () => clearTimeout(t);
-  }, [topic, headline, statement, bulletPoints, reactionContext, punchline, memeType]);
+  }, [topic, headline, statement, bulletPoints, reactionContext, punchline, memeType, layoutPick]);
   const startFresh = () => {
     clearDraft();
     setTopic('');
@@ -169,6 +258,7 @@ export default function CreateMemeForm({ onGenerated }) {
     setBulletPoints([]);
     setReactionContext('');
     setPunchline('');
+    setLayoutPick('');
     setDraftRestored(false);
   };
 
@@ -208,6 +298,34 @@ export default function CreateMemeForm({ onGenerated }) {
     };
   }, []);
 
+  // The ready-made page layouts and the layouts taught from examples (Layouts page)
+  useEffect(() => {
+    let alive = true;
+    cachedJSON('/api/formats', { ttl: 60_000 })
+      .then(j => alive && setCatalog({ pageLayouts: j?.pageLayouts || [], formats: j?.formats || [], loaded: true }))
+      .catch(() => alive && setCatalog(c => ({ ...c, loaded: true })));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const pick = (() => {
+    const [kind, id] = layoutPick.split(':');
+    const item = kind === 'page' ? catalog.pageLayouts.find(p => p.id === id) : kind === 'saved' ? catalog.formats.find(f => f.formatId === id) : null;
+    return item ? { kind, id, item } : null;
+  })();
+  // a saved layout that was deleted meanwhile: back to the automatic arrangement
+  useEffect(() => {
+    if (catalog.loaded && layoutPick && !pick) setLayoutPick('');
+  }, [catalog.loaded, layoutPick, Boolean(pick)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const need = pictureNeed(pick);
+  const twoReactions = pick?.kind === 'page' && pick.item.reactions === 2;
+  const rowCaptions = pick?.kind === 'page' && pick.item.rowCaptions;
+  const countProblem =
+    need && subjectFiles.length > 0 && (subjectFiles.length < need.min || subjectFiles.length > need.max)
+      ? `This layout takes ${need.text}; you have ${subjectFiles.length}. ${subjectFiles.length < need.min ? `Add ${need.min - subjectFiles.length} more` : `Remove ${subjectFiles.length - need.max}`}, or pick another layout.`
+      : null;
+
   // free the browser's preview URLs when the page closes
   const subjectsRef = useRef([]);
   subjectsRef.current = subjectFiles;
@@ -222,6 +340,7 @@ export default function CreateMemeForm({ onGenerated }) {
     setReactionContext(template.reactionContext || '');
     setPunchline(template.punchline || '');
     setMemeType(template.memeType);
+    setLayoutPick('');
 
     // Fetch sample assets and convert to File objects
     try {
@@ -346,7 +465,8 @@ export default function CreateMemeForm({ onGenerated }) {
     },
     layout: {
       memeType,
-      arrangement: 'auto'
+      arrangement: 'auto',
+      ...(pick?.kind === 'page' ? { preset: pick.id } : pick?.kind === 'saved' ? { formatId: pick.id } : {})
     },
     design: {
       fontFamily,
@@ -365,11 +485,12 @@ export default function CreateMemeForm({ onGenerated }) {
   });
 
   // The live preview: drawn by the engine exactly as the meme will be, a moment after you stop changing things
-  const previewReason = subjectFiles.length === 0 ? 'Add a subject image and your meme appears here, redrawn as you type.' : null;
+  const previewReason = subjectFiles.length === 0 ? 'Add a subject image and your meme appears here, redrawn as you type.' : countProblem;
   const preview = useManualPreview({
     enabled: !previewReason,
     subjectFiles,
     reactionFile,
+    reactionFile2: twoReactions ? reactionFile2 : null,
     payload: buildPayload(punchline.trim() || PLACEHOLDER_PUNCHLINE)
   });
 
@@ -404,11 +525,19 @@ export default function CreateMemeForm({ onGenerated }) {
       setError('Add at least one subject image.');
       return;
     }
-    if (!reactionFile) {
-      setError('Add your reaction image.');
+    if (countProblem) {
+      setError(countProblem);
       return;
     }
-    if (needsChoice) {
+    if (!reactionFile) {
+      setError(twoReactions ? 'Add your two reaction pictures (left and right).' : 'Add your reaction image.');
+      return;
+    }
+    if (twoReactions && !reactionFile2) {
+      setError('This layout has two reaction pictures side by side. Add the right-hand one.');
+      return;
+    }
+    if (needsChoice && !twoReactions) {
       setError('Your reaction picture has more than one frame. Choose which frame to use (under the reaction image) and try again.');
       return;
     }
@@ -427,6 +556,10 @@ export default function CreateMemeForm({ onGenerated }) {
       if (reactionFile && reactionFile.file) {
         formData.append('reactionImage', reactionFile.file);
         if (reactionFile.libraryId) markReactionUsed(reactionFile.libraryId);
+      }
+      if (twoReactions && reactionFile2?.file) {
+        formData.append('reactionImage2', reactionFile2.file);
+        if (reactionFile2.libraryId) markReactionUsed(reactionFile2.libraryId);
       }
 
       formData.append('payload', JSON.stringify(buildPayload(punchline.trim())));
@@ -524,8 +657,97 @@ export default function CreateMemeForm({ onGenerated }) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className="min-w-0 space-y-5">
-        {/* 1. Text */}
-        <Step n={1} title="Words" hint="What the meme says. A topic, headline or statement is needed, plus a punchline." done={textDone}>
+        {/* 1. Layout: chosen first, the rest of the form follows it */}
+        <Step
+          n={1}
+          title="Layout"
+          hint="Pick a meme type and the engine arranges your pictures, or pick an exact layout: one the pages use, or one you taught it."
+          done={!countProblem}
+        >
+          <div role="radiogroup" aria-label="Layout" className="space-y-5">
+            <div>
+              <h3 className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">Arranged for you</h3>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+                {MEME_TYPES.map(type => (
+                  <LayoutChoice
+                    key={type.id}
+                    active={!pick && memeType === type.id}
+                    onPick={() => {
+                      setMemeType(type.id);
+                      setLayoutPick('');
+                    }}
+                    glyph={<LayoutGlyph type={type.id} />}
+                    title={type.title}
+                    desc={type.desc}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {catalog.pageLayouts.length > 0 && (
+              <div>
+                <h3 className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">Page layouts</h3>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+                  {catalog.pageLayouts.map(p => {
+                    const active = pick?.kind === 'page' && pick.id === p.id;
+                    const n = pictureNeed({ kind: 'page', item: p });
+                    return (
+                      <LayoutChoice
+                        key={p.id}
+                        active={active}
+                        onPick={() => setLayoutPick(`page:${p.id}`)}
+                        glyph={<LayoutGlyph type={p.id} />}
+                        title={p.name}
+                        desc={p.description}
+                        need={`${n.text}${p.reactions === 2 ? ' + 2 reactions' : ''}`}
+                        warn={active && Boolean(countProblem)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[12px] font-bold uppercase tracking-wide text-muted">Your saved layouts</h3>
+                <Link to="/layouts" className="text-[12.5px] font-semibold text-ink underline decoration-marker decoration-2 underline-offset-2 hover:decoration-ink">
+                  Teach it a new layout
+                </Link>
+              </div>
+              {catalog.formats.length ? (
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+                  {catalog.formats.map(f => {
+                    const active = pick?.kind === 'saved' && pick.id === f.formatId;
+                    return (
+                      <LayoutChoice
+                        key={f.formatId}
+                        active={active}
+                        onPick={() => setLayoutPick(`saved:${f.formatId}`)}
+                        glyph={
+                          f.thumbnailUrl ? (
+                            <img src={`${API_BASE}${f.thumbnailUrl}`} alt="" loading="lazy" className="h-[52px] w-10 shrink-0 rounded-sm border border-line-strong bg-ink object-cover" />
+                          ) : (
+                            <LayoutGlyph type="custom" />
+                          )
+                        }
+                        title={f.displayName}
+                        desc={f.description}
+                        need={pictureNeed({ kind: 'saved', item: f }).text}
+                        warn={active && Boolean(countProblem)}
+                      />
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[13px] text-muted">{catalog.loaded ? 'None yet. Show it an example meme on the Layouts page and it keeps the structure.' : 'Loading…'}</p>
+              )}
+            </div>
+          </div>
+        </Step>
+
+        {/* 2. Text */}
+        <Step n={2} title="Words" hint="What the meme says. A topic, headline or statement is needed, plus a punchline." done={textDone}>
           <div className="space-y-5">
             <div className="grid gap-5 md:grid-cols-2">
               <Field label="Subject / topic" hint="Required unless you give a headline or statement.">
@@ -589,12 +811,16 @@ export default function CreateMemeForm({ onGenerated }) {
           </div>
         </Step>
 
-        {/* 2. Subject images */}
+        {/* 3. Subject images */}
         <Step
-          n={2}
+          n={3}
           title={`Subject images${subjectFiles.length ? ` (${subjectFiles.length})` : ''}`}
-          hint="Usually 3:4 or 2:3 portraits. Re-order them, and add a caption for each tile. Faces are kept in view when cropping, and nothing is stretched."
-          done={subjectFiles.length > 0}
+          hint={
+            need
+              ? `Your layout takes ${need.text}, in order: left to right, top to bottom.${rowCaptions ? ' One caption per row: type it on the left picture of each pair.' : ' Add a caption to any tile.'}`
+              : 'Usually 3:4 or 2:3 portraits. Re-order them, and add a caption for each tile. Faces are kept in view when cropping, and nothing is stretched.'
+          }
+          done={subjectFiles.length > 0 && !countProblem}
         >
           <label
             onDragEnter={e => {
@@ -631,6 +857,12 @@ export default function CreateMemeForm({ onGenerated }) {
               <span className="mt-0.5 block text-[13px] text-muted">Select 1 to 4 or more photos: characters, movie scenes, collage items.</span>
             </span>
           </label>
+
+          {countProblem && (
+            <Alert tone="warn" compact className="mt-4">
+              {countProblem}
+            </Alert>
+          )}
 
           {subjectFiles.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3">
@@ -706,13 +938,19 @@ export default function CreateMemeForm({ onGenerated }) {
                     </button>
                   </div>
                   <div className="space-y-2.5 p-3">
-                    <Input
-                      value={item.label}
-                      onChange={e => updateSubjectLabel(idx, e.target.value)}
-                      placeholder="Caption (e.g. 7 GATES OF VAIKUNTAM)"
-                      aria-label={`Caption for subject ${idx + 1}`}
-                      className="!py-2 !text-[13px]"
-                    />
+                    {rowCaptions && idx % 2 === 1 ? (
+                      <p className="flex h-[38px] items-center rounded border border-dashed border-line-strong px-2.5 text-[12px] text-muted">
+                        Row caption is on picture {idx}
+                      </p>
+                    ) : (
+                      <Input
+                        value={item.label}
+                        onChange={e => updateSubjectLabel(idx, e.target.value)}
+                        placeholder={rowCaptions ? `Row ${idx / 2 + 1} caption` : 'Caption (e.g. 7 GATES OF VAIKUNTAM)'}
+                        aria-label={rowCaptions ? `Caption for row ${idx / 2 + 1}` : `Caption for subject ${idx + 1}`}
+                        className="!py-2 !text-[13px]"
+                      />
+                    )}
                     <div className="flex items-center justify-between border-t border-line pt-2">
                       <span className="flex items-center gap-1 font-mono text-[11.5px] text-muted">
                         {subjectFiles.length > 1 && (
@@ -754,8 +992,13 @@ export default function CreateMemeForm({ onGenerated }) {
           )}
         </Step>
 
-        {/* 3. Reaction image */}
-        <Step n={3} title="Reaction scene" hint="Usually a 16:9 cinematic scene. The height is set automatically and the actors' eyelines stay in view." done={Boolean(reactionFile)}>
+        {/* 4. Reaction image */}
+        <Step
+          n={4}
+          title={twoReactions ? 'Reaction scenes' : 'Reaction scene'}
+          hint={twoReactions ? 'Two pictures side by side in the bottom panel; the punchline runs across both.' : "Usually a 16:9 cinematic scene. The height is set automatically and the actors' eyelines stay in view."}
+          done={Boolean(reactionFile) && (!twoReactions || Boolean(reactionFile2))}
+        >
           <ImageDrop
             value={reactionFile}
             onChange={setReactionFile}
@@ -764,38 +1007,32 @@ export default function CreateMemeForm({ onGenerated }) {
             title="Drop your reaction image here, or browse"
             hint="A Telugu reaction face: e.g. Rao Ramesh, Suriya, Sunil, Srikanth, Brahmanandam."
             thumbClass="h-[72px] w-32"
-            note="Goes in the bottom punchline section."
+            note={twoReactions ? 'The left half of the bottom panel.' : 'Goes in the bottom punchline section.'}
           />
-          {reactionFile?.file && <ReactionFraming file={reactionFile.file} framing={framing} onFraming={setFraming} onNeedsChoice={setNeedsChoice} />}
-          <ReactionPicker disabled={loading} onPick={({ file, image }) => setReactionFile({ ...makeImageItem(file), libraryId: image.imageId })} />
-        </Step>
-
-        {/* 4. Meme type */}
-        <Step n={4} title="Meme type" hint="Decides how the pictures are arranged." done>
-          <div role="radiogroup" aria-label="Meme type" className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
-            {MEME_TYPES.map(type => {
-              const active = memeType === type.id;
-              return (
-                <button
-                  key={type.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setMemeType(type.id)}
-                  className={cn(
-                    'flex items-start gap-3 rounded-lg border p-3.5 text-left transition-all duration-150',
-                    active ? 'border-ink bg-marker-soft shadow-hard-sm' : 'border-line-strong bg-surface hover:border-ink'
-                  )}
-                >
-                  <LayoutGlyph type={type.id} />
-                  <span className="min-w-0">
-                    <span className="block text-[13.5px] font-bold leading-tight">{type.title}</span>
-                    <span className="mt-1 block text-[12px] leading-snug text-muted">{type.desc}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {reactionFile?.file && !twoReactions && <ReactionFraming file={reactionFile.file} framing={framing} onFraming={setFraming} onNeedsChoice={setNeedsChoice} />}
+          <ReactionPicker
+            disabled={loading}
+            onPick={({ file, image }) => {
+              const item = { ...makeImageItem(file), libraryId: image.imageId };
+              // a two-reaction layout: the library fills the left side first, then the right
+              if (twoReactions && reactionFile && !reactionFile2) setReactionFile2(item);
+              else setReactionFile(item);
+            }}
+          />
+          {twoReactions && (
+            <div className="mt-4">
+              <ImageDrop
+                value={reactionFile2}
+                onChange={setReactionFile2}
+                onReject={m => toast.error(m)}
+                icon={Film}
+                title="Drop the right-hand reaction picture, or browse"
+                hint="Shown beside the first one."
+                thumbClass="h-[72px] w-32"
+                note="The right half of the bottom panel."
+              />
+            </div>
+          )}
         </Step>
 
         {/* 5. Design */}
@@ -853,7 +1090,7 @@ export default function CreateMemeForm({ onGenerated }) {
         <p className={cn('min-w-0 text-[13px]', net.ok ? 'hidden text-muted sm:block' : 'font-semibold text-bad')}>
           {net.ok ? (
             <>
-              <strong className="tabular font-mono text-ink">{subjectFiles.length}</strong> subject {subjectFiles.length === 1 ? 'image' : 'images'} + <strong className="tabular font-mono text-ink">{reactionFile ? 1 : 0}</strong> reaction image
+              <strong className="tabular font-mono text-ink">{subjectFiles.length}</strong> subject {subjectFiles.length === 1 ? 'image' : 'images'} + <strong className="tabular font-mono text-ink">{(reactionFile ? 1 : 0) + (twoReactions && reactionFile2 ? 1 : 0)}</strong> reaction {twoReactions ? 'images' : 'image'}
             </>
           ) : (
             net.reason

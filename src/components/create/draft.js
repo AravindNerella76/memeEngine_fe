@@ -4,9 +4,9 @@
  */
 const KEY = 'meme_engine_manual_draft_v1';
 
-const FIELDS = ['topic', 'headline', 'statement', 'reactionContext', 'punchline', 'memeType'];
+const FIELDS = ['topic', 'headline', 'statement', 'reactionContext', 'punchline', 'memeType', 'layoutPick'];
 
-export const isEmptyDraft = d => !d || (FIELDS.filter(f => f !== 'memeType').every(f => !String(d[f] || '').trim()) && !(d.bulletPoints || []).some(b => String(b).trim()));
+export const isEmptyDraft = d => !d || (FIELDS.filter(f => f !== 'memeType' && f !== 'layoutPick').every(f => !String(d[f] || '').trim()) && !(d.bulletPoints || []).some(b => String(b).trim()));
 
 export function loadDraft() {
   try {
