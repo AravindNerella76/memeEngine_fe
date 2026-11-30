@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, HelpCircle, Move, RotateCcw, TriangleAlert } from 'lucide-react';
 import { Alert, Badge, Button, Skeleton, cn } from '../../ui';
-import { SOFT_ABOVE, analyzeReaction, choiceOf, dragFocus, drawPlan, planReactionPanel } from '../../lib/reactionFraming';
+import { SOFT_ABOVE, analyzeReaction, choiceOf, dragFocus, drawPlan, edgeStripsLeftOut, movableAxes, planReactionPanel } from '../../lib/reactionFraming';
 
 const NUDGE = 0.03;
 const clamp01 = v => Math.min(1, Math.max(0, v));
@@ -152,7 +152,12 @@ export default function ReactionFraming({ file, framing, onFraming, onPanel, onN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.status, wholeSettings]);
 
-  const movable = plan && plan.kind !== 'whole';
+  // which ways the picture can move: one that already fills the panel's width only goes up and down
+  const axes = useMemo(() => {
+    if (!plan || plan.kind === 'whole') return { x: false, y: false };
+    return plan.parts.map(movableAxes).reduce((all, p) => ({ x: all.x || p.x, y: all.y || p.y }), { x: false, y: false });
+  }, [plan]);
+  const movable = Boolean(plan && plan.kind !== 'whole' && (axes.x || axes.y));
   const focusesOf = p => p.parts.map(x => x.focus);
 
   const partAt = clientX => {
@@ -224,14 +229,26 @@ export default function ReactionFraming({ file, framing, onFraming, onPanel, onN
   const soft = plan.enlargement > SOFT_ABOVE;
   const k = 100 / data.panel.width;
   const current = options.find(o => o.key === choice);
+  const where = plan.kind === 'split' ? ' in each frame' : '';
   const hint =
     plan.kind === 'whole'
       ? 'The whole picture is shown, nothing is cropped.'
-      : `Drag to move what shows${plan.kind === 'split' ? ' in each frame' : ''}.`;
+      : !movable
+        ? 'The picture fits the panel exactly, so there is nothing to move.'
+        : axes.x && axes.y
+          ? `Drag to move what shows${where}.`
+          : axes.y
+            ? `Drag up or down to move what shows${where}. It already fills the width.`
+            : `Drag left or right to move what shows${where}. It already fills the height.`;
+  // a strip of another picture cut off at an edge (an Instagram preview of a post of stacked pictures keeps one)
+  const strips = edgeStripsLeftOut(data);
+  const stripSide = strips.top && strips.bottom ? 'top and bottom' : strips.top ? 'top' : strips.bottom ? 'bottom' : null;
+  const stripIncluded = Boolean(stripSide && framing?.split === false);
 
   return (
     <div className={cn('mt-4 rounded-md border p-3', needsChoice ? 'border-ink bg-marker-soft' : 'border-line bg-paper')} aria-label="Reaction framing">
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      {/* as tall as the Reset button, so the picture does not jump down when a drag makes that button appear */}
+      <div className="mb-2.5 flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <p className="flex items-center gap-2 font-mono text-micro uppercase text-muted">
           <Move className="h-3.5 w-3.5" aria-hidden="true" /> Framing
         </p>
@@ -295,6 +312,18 @@ export default function ReactionFraming({ file, framing, onFraming, onPanel, onN
         </span>
       </div>
       <p className="mt-2 text-center text-[12px] text-muted">{needsChoice ? 'This is only a suggestion. Pick one of the choices above.' : hint}</p>
+      {stripSide && plan.kind === 'single' && (
+        <p className="mt-1.5 text-center text-[12px] text-muted">
+          {stripIncluded ? `The strip of another picture at the ${stripSide} is included.` : `A strip of another picture at the ${stripSide} is left out.`}{' '}
+          <button
+            type="button"
+            onClick={() => onFraming(stripIncluded ? null : { split: false })}
+            className="inline-flex min-h-8 items-center font-semibold text-ink underline decoration-marker decoration-2 underline-offset-2"
+          >
+            {stripIncluded ? 'Leave it out' : 'Include it'}
+          </button>
+        </p>
+      )}
 
       {soft && (
         <Alert tone="warn" icon={TriangleAlert} className="mt-3" title="This picture is small">

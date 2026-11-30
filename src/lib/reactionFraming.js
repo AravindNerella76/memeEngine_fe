@@ -4,7 +4,7 @@ import { API_BASE, apiFetch } from '../api';
  * Framing of the reaction picture in its panel: asking the backend what is in the picture (a stack of frames, where the
  * faces are). The rules that turn that into draw rectangles are in ./reactionPlan.js.
  */
-export { FRAME_GAP, SOFT_ABOVE, choiceOf, cropWindow, dragFocus, drawPlan, framingToSend, planReactionPanel } from './reactionPlan';
+export { FRAME_GAP, SOFT_ABOVE, choiceOf, cropWindow, dragFocus, drawPlan, edgeStripsLeftOut, framingToSend, movableAxes, planReactionPanel, singleArea } from './reactionPlan';
 
 const SEND_WIDTH = 640;
 
