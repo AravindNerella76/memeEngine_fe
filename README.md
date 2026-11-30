@@ -11,6 +11,10 @@ Interactive React web frontend for the Meme Generator Engine, styled with Tailwi
 - **Multilingual Support**: Supports Telugu and English scripts with font options.
 - **Interactive Result Viewer**: Live preview, download as JPEG or PNG, toggle comparison views, and trigger versioned regenerations.
 - **Meme Gallery**: View saved memes, inspect version histories, and manage saved records.
+- **Planner** (`/planner`): Instagram posts planned for a set time (the server posts them, with the studio closed). The week by day, failed posts with the reason (try again, new time, caption, cancel), and suggested posting times. Plan a post from any meme with **Schedule**, or from the publish dialog (Post now / Schedule, Picture / Reel).
+- **Insights** (`/insights`): likes, comments, reach, saves and shares of the posts the studio made, and which posting hours, days, meme types and reaction folders get the most interactions. Charts are plain HTML/CSS (`components/insights/charts.jsx`): one validated hue (`--viz-1`, light and Night studio), a table view under each.
+- **Try other reactions** (meme page): library pictures that fit the punchline, shown in the meme; keep one as the next version. The reaction picker in both forms has **Suggest** for the punchline written so far, and the Reactions page has **Auto-tag with AI**.
+- **Video** (meme page): a 9:16 video of the version (punchline reveal or slow zoom) to download or post as a Reel. Needs ffmpeg on the server.
 
 ## Sign-in
 
