@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ACCEPT_PICTURES, isHeicFile, toBrowserImages } from '../lib/heic';
 import { Link } from 'react-router-dom';
 import { markReactionUsed } from '../lib/reactionLibrary';
+import { findInstagramLink, instagramPictureFile, isTypingTarget } from '../lib/instagramLink';
 import ReactionPicker from './reactions/ReactionPicker';
 import ReactionFraming from './reactions/ReactionFraming';
 import { framingToSend } from '../lib/reactionFraming';
@@ -282,6 +283,24 @@ export default function CreateMemeForm({ onGenerated }) {
     setSubjectFiles(prev => [...prev, ...newItems]);
   };
 
+  // An Instagram post link: the post's picture is added as one more subject image
+  const [subjectLink, setSubjectLink] = useState('');
+  const [subjectLinkBusy, setSubjectLinkBusy] = useState(false);
+  const addInstagramSubject = async link => {
+    setSubjectLinkBusy(true);
+    try {
+      const { file, note } = await instagramPictureFile(link);
+      await addSubjects([file]);
+      setSubjectLink('');
+      toast.success('Added the picture of that Instagram post.');
+      if (note) toast.info(note);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSubjectLinkBusy(false);
+    }
+  };
+
   // Reorder subject image
   const moveSubject = (index, direction) => {
     const targetIdx = index + direction;
@@ -377,7 +396,14 @@ export default function CreateMemeForm({ onGenerated }) {
   useEffect(() => {
     const onPaste = e => {
       const files = [...(e.clipboardData?.files || [])].filter(isImageFile);
-      if (!files.length) return; // text pasted into a field is none of our business
+      if (!files.length) {
+        // text pasted into a field is none of our business; an Instagram post link pasted elsewhere becomes a subject image
+        const link = findInstagramLink(e.clipboardData?.getData('text'));
+        if (!link || isTypingTarget(e.target)) return;
+        e.preventDefault();
+        addInstagramSubject(link);
+        return;
+      }
       e.preventDefault();
       addSubjects(files);
       toast.success(files.length === 1 ? 'Pasted as a subject image.' : `Pasted ${files.length} subject images.`);
@@ -631,6 +657,27 @@ export default function CreateMemeForm({ onGenerated }) {
               <span className="mt-0.5 block text-[13px] text-muted">Select 1 to 4 or more photos: characters, movie scenes, collage items.</span>
             </span>
           </label>
+          <form
+            className="mt-2.5 flex gap-2"
+            onSubmit={e => {
+              e.preventDefault();
+              if (subjectLink.trim()) addInstagramSubject(subjectLink.trim());
+            }}
+          >
+            <Input
+              type="url"
+              inputMode="url"
+              value={subjectLink}
+              onChange={e => setSubjectLink(e.target.value)}
+              placeholder="…or paste an Instagram post link"
+              aria-label="Add the picture of an Instagram post"
+              className="min-w-0 flex-1 !py-2 font-mono !text-[13px]"
+              disabled={subjectLinkBusy}
+            />
+            <Button type="submit" variant="dark" size="sm" className="h-[42px]" loading={subjectLinkBusy} disabled={!subjectLink.trim()}>
+              Add
+            </Button>
+          </form>
 
           {subjectFiles.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3">

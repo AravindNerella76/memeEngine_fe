@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Link2, RefreshCw, Trash2, Upload } from 'lucide-react';
 import Button from './Button';
 import { Kbd } from './Badge';
 import { MOD_KEY } from '../app/platform';
 import { cn } from './cn';
 import Spinner from './Spinner';
 import { ACCEPT_PICTURES, isHeicFile, isPictureFile, toBrowserImage } from '../lib/heic';
+import { instagramPictureFile } from '../lib/instagramLink';
 
 export function formatBytes(n) {
   if (typeof n !== 'number' || Number.isNaN(n)) return '';
@@ -37,10 +38,64 @@ export function useImageSlot() {
 }
 
 /**
- * Drop zone / picked-image card. Accepts a click, a drag from the desktop, or (via the parent) a paste.
- * value: { file, preview, name } | null     onChange(next | null)     onReject(message)
+ * "…or an Instagram post link": the post's picture becomes the picked image (with a note when only a preview was
+ * available). Folded away until asked for, so the drop zone stays the main way in.
  */
-export default function ImageDrop({ value, onChange, onReject, title, hint, icon: Icon = Upload, thumbClass = 'h-28 w-24', showPasteHint, disabled, note, className }) {
+function LinkRow({ disabled, onPicked, onReject, compact }) {
+  const [open, setOpen] = useState(false);
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState(false);
+  const use = async e => {
+    e.preventDefault();
+    if (!link.trim() || busy) return;
+    setBusy(true);
+    try {
+      const { file, note } = await instagramPictureFile(link.trim());
+      onPicked({ ...makeImageItem(file), note });
+      setLink('');
+      setOpen(false);
+    } catch (err) {
+      onReject?.(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!open) {
+    return (
+      <button type="button" disabled={disabled} onClick={() => setOpen(true)} className={cn('inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-3 underline decoration-marker decoration-2 underline-offset-2 hover:text-ink disabled:opacity-50', compact ? '' : 'mx-auto')}>
+        <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> or use an Instagram post link
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={use} className="flex gap-2">
+      <input
+        type="url"
+        inputMode="url"
+        autoFocus
+        value={link}
+        onChange={e => setLink(e.target.value)}
+        placeholder="https://www.instagram.com/p/…"
+        aria-label="Instagram post link"
+        className="field min-w-0 flex-1 !py-2 font-mono !text-[13px]"
+        disabled={busy || disabled}
+      />
+      <Button type="submit" variant="dark" size="sm" className="h-[42px]" loading={busy} disabled={!link.trim() || disabled}>
+        Use
+      </Button>
+      <Button type="button" variant="ghost" size="sm" className="h-[42px]" onClick={() => setOpen(false)} disabled={busy}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+
+/**
+ * Drop zone / picked-image card. Accepts a click, a drag from the desktop, (via the parent) a paste, or an Instagram post
+ * link (`allowLink`).
+ * value: { file, preview, name, note? } | null     onChange(next | null)     onReject(message)
+ */
+export default function ImageDrop({ value, onChange, onReject, title, hint, icon: Icon = Upload, thumbClass = 'h-28 w-24', showPasteHint, disabled, note, className, allowLink = true }) {
   const [over, setOver] = useState(false);
   const [dims, setDims] = useState(null);
   const [converting, setConverting] = useState(null); // the iPhone photo being turned into a JPEG
@@ -114,7 +169,7 @@ export default function ImageDrop({ value, onChange, onReject, title, hint, icon
   );
 
   if (!value) {
-    return (
+    const zone = (
       <label
         {...drag}
         className={cn(
@@ -137,10 +192,17 @@ export default function ImageDrop({ value, onChange, onReject, title, hint, icon
           <span className="kbd-hint inline-flex items-center gap-1.5 text-[12px] text-muted">
             <Kbd>{MOD_KEY}</Kbd>
             <Kbd>V</Kbd>
-            <span>pastes a screenshot straight in</span>
+            <span>pastes a screenshot (or an Instagram link) straight in</span>
           </span>
         )}
       </label>
+    );
+    if (!allowLink) return zone;
+    return (
+      <div className="flex flex-col gap-2">
+        {zone}
+        <LinkRow disabled={disabled} onPicked={onChange} onReject={onReject} />
+      </div>
     );
   }
 
@@ -158,6 +220,7 @@ export default function ImageDrop({ value, onChange, onReject, title, hint, icon
           {value.file?.size ? ` · ${formatBytes(value.file.size)}` : ''}
         </p>
         {note && <p className="mt-1 text-[12px] leading-snug text-muted">{note}</p>}
+        {value.note && <p className="mt-1 text-[12px] font-medium leading-snug text-warn">{value.note}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
             as="label"
@@ -174,6 +237,11 @@ export default function ImageDrop({ value, onChange, onReject, title, hint, icon
             Remove
           </Button>
         </div>
+        {allowLink && (
+          <div className="mt-2">
+            <LinkRow compact disabled={disabled} onPicked={onChange} onReject={onReject} />
+          </div>
+        )}
       </div>
       {over && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-lg bg-marker/90 text-[14px] font-bold text-ink">Drop to replace</div>

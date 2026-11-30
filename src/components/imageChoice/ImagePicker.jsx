@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ImageIcon, Search, Upload, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ImageIcon, Link2, Search, Upload, X } from 'lucide-react';
 import { API_BASE, apiFetch } from '../../api';
 import { Alert, Button, Chips, Input, Spinner, cn } from '../../ui';
 
@@ -100,6 +100,23 @@ export default function ImagePicker({ defaultQuery = '', memeId, slot, onPick, o
     }
   };
 
+  const [link, setLink] = useState('');
+  const fromLink = async () => {
+    if (!link.trim()) return;
+    setBusy(true);
+    setError(null);
+    setStaged(null);
+    try {
+      const item = await post('/api/staged-images/link', { url: link.trim() });
+      track([item]);
+      setStaged(item);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const search = async () => {
     setBusy(true);
     setError(null);
@@ -144,6 +161,7 @@ export default function ImagePicker({ defaultQuery = '', memeId, slot, onPick, o
 
   const TABS = [
     { value: 'upload', label: 'Upload', icon: Upload },
+    { value: 'link', label: 'Instagram link', icon: Link2 },
     { value: 'search', label: 'Find online', icon: Search },
     ...(memeId ? [{ value: 'found', label: 'Found earlier', icon: ImageIcon }] : [])
   ];
@@ -203,6 +221,52 @@ export default function ImagePicker({ defaultQuery = '', memeId, slot, onPick, o
         </div>
       )}
 
+      {tab === 'link' && (
+        <div className="space-y-2.5">
+          <form
+            onSubmit={e => {
+              e.preventDefault();
+              fromLink();
+            }}
+            className="flex gap-2"
+          >
+            <Input
+              type="url"
+              inputMode="url"
+              value={link}
+              maxLength={2000}
+              onChange={e => setLink(e.target.value)}
+              placeholder="https://www.instagram.com/p/…"
+              className="min-w-0 flex-1 !py-2 font-mono !text-[13px]"
+              aria-label="Instagram post link"
+              data-autofocus
+            />
+            <Button type="submit" variant="dark" size="sm" disabled={busy || !link.trim()} className="h-[42px]">
+              Get picture
+            </Button>
+          </form>
+          <p className="text-[12px] text-muted">The post&apos;s own picture: from your account, or from a business or creator account; otherwise the smaller preview Instagram shares.</p>
+          {staged && (
+            <div className="space-y-2.5">
+              <StagedCard item={staged} />
+              {staged.note && (
+                <p className="flex items-start gap-1.5 text-[12px] font-medium text-warn">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {staged.note}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <Button variant="primary" size="sm" className="flex-1" onClick={() => choose(staged)} leftIcon={<CheckCircle2 className="h-4 w-4" />}>
+                  Use this image
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setStaged(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {tab === 'search' && (
         <form
           onSubmit={e => {
@@ -231,7 +295,7 @@ export default function ImagePicker({ defaultQuery = '', memeId, slot, onPick, o
 
       {busy && (
         <p className="flex items-center gap-2 text-[13px] text-muted" role="status">
-          <Spinner className="h-3.5 w-3.5" /> {tab === 'upload' ? 'Checking the image…' : 'Looking for pictures and downloading previews…'}
+          <Spinner className="h-3.5 w-3.5" /> {tab === 'upload' ? 'Checking the image…' : tab === 'link' ? 'Getting the picture of that post…' : 'Looking for pictures and downloading previews…'}
         </p>
       )}
       {error && (

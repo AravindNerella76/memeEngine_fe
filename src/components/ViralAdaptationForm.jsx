@@ -24,6 +24,7 @@ import { cachedJSON } from '../lib/queryCache';
 import { MOD_KEY } from '../app/platform';
 import { KeyCaps, press, useShortcuts } from '../app/shortcuts';
 import { markReactionUsed, reactionAsFile } from '../lib/reactionLibrary';
+import { findInstagramLink, instagramPictureFile, isTypingTarget } from '../lib/instagramLink';
 import ReactionPicker from './reactions/ReactionPicker';
 import ReactionFraming from './reactions/ReactionFraming';
 import { framingToSend } from '../lib/reactionFraming';
@@ -474,7 +475,27 @@ export default function ViralAdaptationForm() {
       if (busy) return;
       let file = [...(e.clipboardData?.files || [])].find(isImageFile);
       if (!file) file = [...(e.clipboardData?.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type))?.getAsFile();
-      if (!file) return;
+      if (!file) {
+        // an Instagram post link pasted outside a text field: the post's picture goes into the first empty slot
+        const link = findInstagramLink(e.clipboardData?.getData('text'));
+        if (!link || isTypingTarget(e.target)) return;
+        e.preventDefault();
+        const slot = !ref ? 'reference' : !rx ? 'reaction' : null;
+        if (!slot) {
+          toast.info('Both images are already set. Remove one first, or use Replace.');
+          return;
+        }
+        toast.info('Getting the picture of that Instagram post…');
+        instagramPictureFile(link)
+          .then(({ file: picture, note }) => {
+            const item = { ...makeImageItem(picture), note };
+            if (slot === 'reference') setReferenceFile(item);
+            else setReactionFile(item);
+            toast.success(slot === 'reference' ? 'The post is your reference.' : 'The post is your reaction image.');
+          })
+          .catch(err => toast.error(err.message));
+        return;
+      }
       e.preventDefault();
       const item = { ...makeImageItem(file), name: file.name && file.name !== 'image.png' ? file.name : 'Pasted screenshot.png' };
       if (!ref) {
