@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, Clapperboard, ExternalLink, ImageIcon, RefreshCw, Send, Sparkles, X } from 'lucide-react';
 import { API_BASE } from '../../api';
 import { POST_STATUS, insightsApi, localInputToIso, scheduleApi, toLocalInput, whenText } from '../../lib/studioApi';
-import { Alert, Badge, Button, Card, CardHeader, Dialog, EmptyState, Input, PageHeader, Skeleton, Textarea, cn, useConfirm, useDocumentTitle, useToast } from '../../ui';
+import { Alert, Badge, Button, Card, CardHeader, Dialog, EmptyState, Input, PageHeader, Skeleton, Textarea, Thumb, cn, useConfirm, useDocumentTitle, useToast } from '../../ui';
 
 const DAY_MS = 86_400_000;
 
@@ -106,7 +106,7 @@ function PostCard({ post, onChanged, onEditCaption }) {
     <li className={cn('flex gap-3 rounded-md border bg-surface p-3', post.status === 'failed' ? 'border-bad/40' : 'border-line')}>
       <Link to={`/meme/${post.memeId}`} className="shrink-0" title="Open the meme">
         {post.meme ? (
-          <img src={`${API_BASE}${post.meme.thumbUrl}`} alt="" loading="lazy" decoding="async" className="h-[100px] w-20 rounded border-2 border-ink bg-ink object-cover" />
+          <Thumb src={`${API_BASE}${post.meme.thumbUrl}`} className="h-[100px] w-20 rounded border-2 border-ink bg-ink object-cover" />
         ) : (
           <span className="grid h-[100px] w-20 place-items-center rounded border-2 border-dashed border-line-strong text-center text-[10px] text-muted">deleted</span>
         )}

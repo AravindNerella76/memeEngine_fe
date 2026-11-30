@@ -4,7 +4,7 @@ import { BarChart3, CalendarClock, Clock, ExternalLink, Info, RefreshCw, Trendin
 import { API_BASE } from '../../api';
 import { browserTimeZone, insightsApi } from '../../lib/studioApi';
 import { folderLabel } from '../../lib/reactionLibrary';
-import { Alert, Button, Card, CardHeader, Chips, EmptyState, PageHeader, Skeleton, cn, friendlyDate, useDocumentTitle, useToast } from '../../ui';
+import { Alert, Button, Card, CardHeader, Chips, EmptyState, PageHeader, Skeleton, Thumb, cn, friendlyDate, useDocumentTitle, useToast } from '../../ui';
 import { BarList, ChartTable, ColumnChart, compact } from './charts';
 
 const RANGES = [
@@ -211,7 +211,7 @@ export default function InsightsPage() {
               {data.top.map((p, i) => (
                 <li key={`${p.memeId}-${p.publishedAt}`} className="flex gap-3 rounded-md border border-line bg-paper/60 p-3">
                   <Link to={`/meme/${p.memeId}`} className="shrink-0" title="Open the meme">
-                    <img src={`${API_BASE}${p.thumbUrl}`} alt="" loading="lazy" decoding="async" className="h-[90px] w-[72px] rounded border-2 border-ink bg-ink object-cover" />
+                    <Thumb src={`${API_BASE}${p.thumbUrl}`} className="h-[90px] w-[72px] rounded border-2 border-ink bg-ink object-cover" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-micro uppercase text-muted">
