@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Search, Smile } from 'lucide-react';
+import { ArrowRight, Search, Smile, Sparkles } from 'lucide-react';
 import { Button, Chips, Dialog, Input, Skeleton, cn, useToast } from '../../ui';
 import { folderLabel, listReactionFolders, listReactions, reactionAsFile } from '../../lib/reactionLibrary';
+import { smartReactionsApi } from '../../lib/studioApi';
 import ReactionTile from './ReactionTile';
 
 /** The whole library in a dialog: search, folder chips, tap a picture to use it. */
@@ -87,12 +88,29 @@ function BrowseDialog({ open, onClose, onChoose, pickingId }) {
 /**
  * "From your library": under a reaction slot, a row of the pictures you used last (or added last) that a tap puts in the
  * slot, and a button for the whole library. onPick({ file, image }) receives a File like one dropped in by hand.
+ * With a punchline written, "Suggest" asks for the pictures that fit it (the AI when available, its words otherwise).
  */
-export default function ReactionPicker({ onPick, disabled, className }) {
+export default function ReactionPicker({ onPick, disabled, className, punchline = '', headline = '', context = '' }) {
   const toast = useToast();
   const [state, setState] = useState({ loaded: false, total: 0, items: [], recent: false });
   const [browsing, setBrowsing] = useState(false);
   const [pickingId, setPickingId] = useState(null);
+  const [suggested, setSuggested] = useState(null); // { items, interpreter, folders, note, forText }
+  const [suggesting, setSuggesting] = useState(false);
+  const text = punchline.trim();
+
+  const suggest = async () => {
+    setSuggesting(true);
+    try {
+      const r = await smartReactionsApi.suggest({ punchline: text, headline, context, limit: 8 });
+      setSuggested({ ...r, forText: text });
+      if (!r.items.length) toast.info(r.note || 'No library picture fits this punchline yet.');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -133,15 +151,45 @@ export default function ReactionPicker({ onPick, disabled, className }) {
     );
   }
 
+  const showSuggested = suggested?.items?.length > 0;
   return (
     <div className={cn('mt-4 rounded-md border border-line bg-paper p-3', className)}>
+      {showSuggested && (
+        <div className="mb-3 border-b border-line pb-3">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="flex min-w-0 items-center gap-2 font-mono text-micro uppercase text-muted">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Fits your punchline{suggested.interpreter === 'ai' ? ' · AI pick' : ''}</span>
+            </p>
+            {suggested.forText !== text && text && (
+              <Button variant="ghost" size="sm" className="shrink-0" onClick={suggest} loading={suggesting}>
+                Update
+              </Button>
+            )}
+          </div>
+          <ul className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1" aria-label="Reactions that fit the punchline">
+            {suggested.items.map(m => (
+              <li key={m.imageId} className="w-28 shrink-0" title={m.why}>
+                <ReactionTile image={m} busy={disabled || pickingId === m.imageId} onClick={() => choose(m)} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mb-2.5 flex items-center justify-between gap-3">
         <p className="flex min-w-0 items-center gap-2 font-mono text-micro uppercase text-muted">
           <Smile className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{state.recent ? 'Your recent reactions' : 'From your library'}</span>
         </p>
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setBrowsing(true)} disabled={disabled || !state.total}>
-          Browse all{state.total ? ` ${state.total}` : ''}
-        </Button>
+        <div className="flex shrink-0 gap-2">
+          {!showSuggested && (
+            <Button variant="secondary" size="sm" onClick={suggest} loading={suggesting} disabled={disabled || !state.total || text.length < 2} title={text.length < 2 ? 'Write the punchline first' : 'Pictures from your library that fit the punchline'} leftIcon={<Sparkles className="h-3.5 w-3.5" />}>
+              Suggest
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={() => setBrowsing(true)} disabled={disabled || !state.total}>
+            Browse all{state.total ? ` ${state.total}` : ''}
+          </Button>
+        </div>
       </div>
       {!state.loaded ? (
         <div className="flex gap-2.5 overflow-hidden">

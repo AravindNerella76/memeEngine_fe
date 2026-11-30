@@ -731,7 +731,7 @@ export default function ViralAdaptationForm() {
               note="Goes in the bottom reaction section."
             />
             {reactionFile?.file && <ReactionFraming file={reactionFile.file} framing={framing} onFraming={setFraming} onPanel={setPanelPreview} onNeedsChoice={setNeedsChoice} />}
-            <ReactionPicker disabled={loading} onPick={({ file, image }) => setReactionFile({ ...makeImageItem(file), libraryId: image.imageId })} />
+            <ReactionPicker disabled={loading} punchline={punchline} context={reactionContext} onPick={({ file, image }) => setReactionFile({ ...makeImageItem(file), libraryId: image.imageId })} />
           </Step>
 
           <Step

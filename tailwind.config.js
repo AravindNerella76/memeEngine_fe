@@ -22,6 +22,8 @@ export default {
         bad: { DEFAULT: token('bad'), soft: token('bad-soft') },
         warn: { DEFAULT: token('warn'), soft: token('warn-soft') },
         info: { DEFAULT: token('info'), soft: token('info-soft') },
+        // chart marks (one series = one hue; validated against both surfaces)
+        viz: token('viz-1'),
         // status colours that stay readable on the black sidebar / stage
         live: 'rgb(91 217 138 / <alpha-value>)',
         coral: 'rgb(255 122 112 / <alpha-value>)',

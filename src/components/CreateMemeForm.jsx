@@ -767,7 +767,7 @@ export default function CreateMemeForm({ onGenerated }) {
             note="Goes in the bottom punchline section."
           />
           {reactionFile?.file && <ReactionFraming file={reactionFile.file} framing={framing} onFraming={setFraming} onNeedsChoice={setNeedsChoice} />}
-          <ReactionPicker disabled={loading} onPick={({ file, image }) => setReactionFile({ ...makeImageItem(file), libraryId: image.imageId })} />
+          <ReactionPicker disabled={loading} punchline={punchline} headline={headline} context={reactionContext} onPick={({ file, image }) => setReactionFile({ ...makeImageItem(file), libraryId: image.imageId })} />
         </Step>
 
         {/* 4. Meme type */}
