@@ -136,43 +136,65 @@ function whatsappNotice(wa) {
   return null;
 }
 
+/**
+ * The engine's state in one line when all is well ("Engine online", what is on, a link to the Health page), so the
+ * sidebar keeps its room for the pages. Only something wrong gets its own line, so a problem is never folded away.
+ */
 function EngineStatus() {
   const { phase, providersOn, visionReady, refresh, data } = useSystemStatus();
   const wa = whatsappNotice(data?.whatsapp);
+  const gemini = data?.visionCli?.backend === 'gemini-api';
+  const up = phase !== 'loading' && phase !== 'down';
+  const problems = [];
+  if (up && !(providersOn > 0)) problems.push({ tone: 'bad', text: 'No image sources on' });
+  if (up && visionReady === false) problems.push({ tone: 'bad', text: data?.visionCli?.keyIgnored ? 'Gemini API key looks wrong' : gemini ? 'Gemini API key missing' : 'AI vision not set up' });
+  if (up && wa) problems.push({ ...wa, to: '/settings?section=whatsapp' });
+
+  const head =
+    phase === 'loading'
+      ? { tone: 'idle', text: 'Checking the engine…' }
+      : phase === 'down'
+        ? { tone: 'bad', text: 'Engine offline' }
+        : { tone: problems.length ? 'warn' : 'ok', text: problems.length ? 'Engine needs attention' : 'Engine online' };
+  const detail = phase === 'down' ? 'Backend not reachable' : up ? `${providersOn} image source${providersOn === 1 ? '' : 's'}${visionReady === false ? '' : ` · AI vision${gemini ? ' · Gemini' : ''}`}` : null;
+  const dot = { ok: 'bg-live', bad: 'bg-coral', idle: 'bg-paper/30 animate-pulse', warn: 'bg-marker' }[head.tone];
+
   return (
-    <div className="rounded-md border border-white/10 bg-white/[0.05] p-3.5" role="status" aria-live="polite">
-      <div className="mb-2.5 flex items-center justify-between">
-        <p className="font-mono text-micro uppercase text-paper/65">Engine</p>
+    <div className="rounded-md border border-white/10 bg-white/[0.05]" role="status" aria-live="polite">
+      <div className="flex items-center">
+        <NavLink
+          to="/health"
+          title="Open the full health check"
+          className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-3 py-2 transition-colors hover:bg-white/[0.06]"
+        >
+          <span className={cn('h-2 w-2 shrink-0 rounded-full', dot)} aria-hidden="true" />
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-[13px] font-semibold text-paper/85">{head.text}</span>
+            {detail && <span className="block truncate font-mono text-[10.5px] text-paper/55">{detail}</span>}
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-paper/45 transition-colors group-hover:text-marker" aria-hidden="true" />
+        </NavLink>
         {phase === 'down' && (
-          <button type="button" onClick={refresh} className="inline-flex items-center gap-1 text-[12px] font-semibold text-marker hover:text-white">
-            <RefreshCw className="h-3 w-3" /> Retry
+          <button type="button" onClick={refresh} aria-label="Check the engine again" className="mr-1.5 grid h-8 w-8 shrink-0 place-items-center rounded text-marker hover:bg-white/[0.08] hover:text-white">
+            <RefreshCw className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
-      <ul className="space-y-2">
-        {phase === 'loading' && <StatusLine tone="idle">Checking the engine…</StatusLine>}
-        {phase === 'down' && <StatusLine tone="bad">Offline: backend not reachable</StatusLine>}
-        {phase === 'ok' && <StatusLine tone="ok">Engine online</StatusLine>}
-        {phase !== 'loading' && phase !== 'down' && (
-          <>
-            <StatusLine tone={providersOn > 0 ? 'ok' : 'bad'}>
-              {providersOn} image source{providersOn === 1 ? '' : 's'} on
-            </StatusLine>
-            <StatusLine tone={visionReady === false ? 'bad' : 'ok'}>{visionReady === false ? (data?.visionCli?.keyIgnored ? 'Gemini API key looks wrong' : data?.visionCli?.backend === 'gemini-api' ? 'Gemini API key missing' : 'AI vision not set up') : data?.visionCli?.backend === 'gemini-api' ? 'AI vision ready · Gemini API' : 'AI vision ready'}</StatusLine>
-            {wa && (
-              <StatusLine tone={wa.tone}>
-                <NavLink to="/settings?section=whatsapp" className="font-semibold underline decoration-marker decoration-2 underline-offset-2 hover:text-white">
-                  {wa.text}
+      {problems.length > 0 && (
+        <ul className="space-y-1.5 border-t border-white/10 px-3 py-2">
+          {problems.map(p => (
+            <StatusLine key={p.text} tone={p.tone}>
+              {p.to ? (
+                <NavLink to={p.to} className="font-semibold underline decoration-marker decoration-2 underline-offset-2 hover:text-white">
+                  {p.text}
                 </NavLink>
-              </StatusLine>
-            )}
-          </>
-        )}
-      </ul>
-      <NavLink to="/health" className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-[12px] font-semibold text-paper/65 transition-colors hover:text-marker">
-        Full health check
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-      </NavLink>
+              ) : (
+                p.text
+              )}
+            </StatusLine>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
