@@ -6,7 +6,7 @@ import { Card, cn } from '../../ui';
  * The meme as it will be made, drawn by the engine while you work. It keeps showing the last picture while a new one is
  * drawn (dimmed, with a quiet "Updating"), and says plainly what is missing or what the engine objected to.
  */
-export default function LivePreview({ preview, reason, placeholderPunchline, className }) {
+export default function LivePreview({ preview, reason, className }) {
   const { status, image, size, error, redraw } = preview;
   const busy = status === 'waiting' || status === 'loading';
   const ratio = size ? `${size.w} / ${size.h}` : '4 / 5';
@@ -61,9 +61,6 @@ export default function LivePreview({ preview, reason, placeholderPunchline, cla
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-marker" aria-hidden="true" />
             <span className="min-w-0 break-words">{error}</span>
           </p>
-        )}
-        {!reason && placeholderPunchline && (
-          <p className="mt-3 text-[12px] leading-snug text-paper/60">The punchline shown is a placeholder until you type yours.</p>
         )}
       </div>
     </Card>

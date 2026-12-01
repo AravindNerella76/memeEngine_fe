@@ -18,7 +18,6 @@ import { clearDraft, loadDraft, saveDraft } from './create/draft';
 import { Alert, Badge, Button, Card, Dialog, Field, ImageDrop, Input, PageHeader, Textarea, cn, isImageFile, makeImageItem, useDocumentTitle, useImageSlot, useAvailability, useToast } from '../ui';
 
 /** Shown in the preview until the person types theirs (never sent for a real meme). */
-const PLACEHOLDER_PUNCHLINE = 'Your punchline appears here';
 
 const MEME_TYPES = [
   { id: 'facts_collage', title: 'Facts / Collage', desc: 'Grid arrangement with individual cell labels' },
@@ -510,7 +509,7 @@ export default function CreateMemeForm({ onGenerated }) {
     subjectFiles,
     reactionFile,
     reactionFile2: twoReactions ? reactionFile2 : null,
-    payload: buildPayload(punchline.trim() || PLACEHOLDER_PUNCHLINE)
+    payload: buildPayload(punchline.trim())
   });
 
   // Several pictures at once from the clipboard (Ctrl+V) become subject images
@@ -541,10 +540,6 @@ export default function CreateMemeForm({ onGenerated }) {
     // Validation
     if (!topic.trim() && !headline.trim() && !statement.trim()) {
       setError('Add a topic, a headline or a statement first.');
-      return;
-    }
-    if (!punchline.trim()) {
-      setError('Type your punchline first (Telugu or English).');
       return;
     }
     if (subjectFiles.length === 0) {
@@ -622,7 +617,7 @@ export default function CreateMemeForm({ onGenerated }) {
     { keys: 'p', label: 'Show the preview', hidden: true, run: () => press('create-preview') }
   ]);
 
-  const textDone = Boolean((topic || headline || statement) && punchline);
+  const textDone = Boolean(topic || headline || statement);
 
   return (
     <div className="pb-4">
@@ -773,7 +768,7 @@ export default function CreateMemeForm({ onGenerated }) {
         </Step>
 
         {/* 2. Text */}
-        <Step n={2} title="Words" hint="What the meme says. A topic, headline or statement is needed, plus a punchline." done={textDone}>
+        <Step n={2} title="Words" hint="What the meme says. A topic, headline or statement is needed; the punchline is optional." done={textDone}>
           <div className="space-y-5">
             <div className="grid gap-5 md:grid-cols-2">
               <Field label="Subject / topic" hint="Required unless you give a headline or statement.">
@@ -819,7 +814,8 @@ export default function CreateMemeForm({ onGenerated }) {
               </Field>
               <Field
                 label="Punchline"
-                hint="Telugu or English. Used exactly as typed."
+                optional
+                hint="Telugu or English. Used exactly as typed. Leave it empty for the reaction picture alone."
                 right={<span className="tabular font-mono text-[12px] text-muted" aria-live="off">{punchline.length} chars</span>}
               >
                 {({ id }) => (
@@ -1130,7 +1126,7 @@ export default function CreateMemeForm({ onGenerated }) {
 
       {/* Large screens: the meme beside the form, following you down it */}
       <aside className="hidden lg:sticky lg:top-8 lg:block" aria-label="Preview">
-        <LivePreview preview={preview} reason={previewReason} placeholderPunchline={!punchline.trim()} />
+        <LivePreview preview={preview} reason={previewReason} />
       </aside>
       </div>
 
@@ -1159,7 +1155,7 @@ export default function CreateMemeForm({ onGenerated }) {
 
       {/* Phones: the same preview as a sheet */}
       <Dialog open={previewOpen} onClose={() => setPreviewOpen(false)} title="Preview" description="Your meme, drawn the way it will be made." size="md" bodyClassName="!p-0">
-        <LivePreview preview={preview} reason={previewReason} placeholderPunchline={!punchline.trim()} className="!rounded-none !border-0 !shadow-none" />
+        <LivePreview preview={preview} reason={previewReason} className="!rounded-none !border-0 !shadow-none" />
       </Dialog>
     </div>
   );

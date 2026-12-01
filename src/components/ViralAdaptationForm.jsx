@@ -422,8 +422,8 @@ export default function ViralAdaptationForm() {
 
   const inputsReady = [
     { key: 'reference', label: 'Reference screenshot', ok: Boolean(referenceFile), target: 'step-reference' },
-    { key: 'reaction', label: needsChoice ? 'Choose which frame to use' : 'Your reaction image', ok: Boolean(reactionFile) && !needsChoice, target: 'step-reaction' },
-    { key: 'punchline', label: 'Your punchline', ok: Boolean(punchline.trim()), target: 'step-punchline' }
+    { key: 'reaction', label: needsChoice ? 'Choose which frame to use' : 'Your reaction image', ok: Boolean(reactionFile) && !needsChoice, target: 'step-reaction' }
+    // the punchline is optional: without one the reaction picture is used alone
   ];
   const readyCount = inputsReady.filter(i => i.ok).length;
   const allReady = readyCount === inputsReady.length;
@@ -554,11 +554,6 @@ export default function ViralAdaptationForm() {
       setError('Add your reaction image first.');
       return;
     }
-    if (!punchline.trim()) {
-      setError('Type your punchline first.');
-      return;
-    }
-
     setRefused(null);
     if (adapt.error) adapt.clear();
 
@@ -760,7 +755,7 @@ export default function ViralAdaptationForm() {
             id="step-punchline"
             done={Boolean(punchline.trim())}
             title="Your punchline"
-            hint="Telugu or English. It is placed over the reaction image with the outline and colours from your Settings, and never rewritten."
+            hint="Optional. Telugu or English. It is placed over the reaction image with the outline and colours from your Settings, and never rewritten. Leave it empty to use the reaction picture alone."
             aside={
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted">
                 <Lock className="h-3 w-3" aria-hidden="true" /> Used exactly as typed
@@ -770,6 +765,7 @@ export default function ViralAdaptationForm() {
             <div className="space-y-4">
               <Field
                 label="Punchline text"
+                optional
                 right={<span className="tabular font-mono text-[12px] text-muted" aria-live="off">{punchline.length} chars</span>}
               >
                 {({ id }) => (
