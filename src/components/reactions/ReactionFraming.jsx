@@ -64,7 +64,7 @@ function OptionCard({ data, option, selected, onPick }) {
  * `framing` is the choice ({ split?, frame?, fit?, focus? }) or null. `onPanel({ url, aspect })` hands the framed panel
  * to the live punchline preview.
  */
-export default function ReactionFraming({ file, framing, onFraming, onPanel, onNeedsChoice }) {
+export default function ReactionFraming({ file, framing, onFraming, onPanel, onNeedsChoice, panelHeight }) {
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
   const [active, setActive] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -88,7 +88,11 @@ export default function ReactionFraming({ file, framing, onFraming, onPanel, onN
     };
   }, [file]);
 
-  const data = state.data;
+  // a panel of another height (the owner's size, or a layout's) than the one the picture was looked at for
+  const data = useMemo(
+    () => (state.data && panelHeight ? { ...state.data, panel: { width: state.data.panel.width, height: panelHeight } } : state.data),
+    [state.data, panelHeight]
+  );
   const wholeSettings = data?.fit === 'contain';
   const plan = useMemo(() => (data && !wholeSettings ? planReactionPanel(data, framing, data.panel, data.anchorY) : null), [data, framing, wholeSettings]);
   const choice = choiceOf(framing);

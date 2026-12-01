@@ -5,6 +5,7 @@ import { markReactionUsed } from '../lib/reactionLibrary';
 import { findInstagramLink, instagramPictureFile, isTypingTarget } from '../lib/instagramLink';
 import ReactionPicker from './reactions/ReactionPicker';
 import ReactionFraming from './reactions/ReactionFraming';
+import ReactionSize, { REACTION_SIZE } from './create/ReactionSize';
 import { framingToSend } from '../lib/reactionFraming';
 import { ArrowLeft, ArrowRight, Check, Eye, Film, GripVertical, Plus, Sparkles, Trash2, Upload, Wand2, X } from 'lucide-react';
 import { SAMPLE_TEMPLATES } from './SampleTemplates';
@@ -198,6 +199,7 @@ export default function CreateMemeForm({ onGenerated }) {
   const [reactionFile, setReactionFile] = useImageSlot(); // { file, preview, name }
   const [framing, setFraming] = useState(null); // how the reaction picture is framed; null = not decided
   const [needsChoice, setNeedsChoice] = useState(false); // a stacked reaction picture: the owner has not yet said which frame
+  const [reactionSize, setReactionSize] = useState(null); // the reaction panel's share of the height in percent; null = automatic
   useEffect(() => setFraming(null), [reactionFile?.file]);
   const [dropOver, setDropOver] = useState(false);
 
@@ -241,15 +243,17 @@ export default function CreateMemeForm({ onGenerated }) {
       setPunchline(d.punchline);
       if (MEME_TYPES.some(t => t.id === d.memeType)) setMemeType(d.memeType);
       if (/^(page|saved):[\w-]{1,64}$/.test(d.layoutPick)) setLayoutPick(d.layoutPick);
+      const size = Number(d.reactionSize);
+      if (size >= REACTION_SIZE.min && size <= REACTION_SIZE.max) setReactionSize(size);
       setDraftRestored(true);
     }
     draftReady.current = true;
   }, []);
   useEffect(() => {
     if (!draftReady.current) return undefined;
-    const t = setTimeout(() => saveDraft({ topic, headline, statement, bulletPoints, reactionContext, punchline, memeType, layoutPick }), 500);
+    const t = setTimeout(() => saveDraft({ topic, headline, statement, bulletPoints, reactionContext, punchline, memeType, layoutPick, reactionSize: reactionSize ? String(reactionSize) : '' }), 500);
     return () => clearTimeout(t);
-  }, [topic, headline, statement, bulletPoints, reactionContext, punchline, memeType, layoutPick]);
+  }, [topic, headline, statement, bulletPoints, reactionContext, punchline, memeType, layoutPick, reactionSize]);
   const startFresh = () => {
     clearDraft();
     setTopic('');
@@ -259,6 +263,7 @@ export default function CreateMemeForm({ onGenerated }) {
     setReactionContext('');
     setPunchline('');
     setLayoutPick('');
+    setReactionSize(null);
     setDraftRestored(false);
   };
 
@@ -319,6 +324,11 @@ export default function CreateMemeForm({ onGenerated }) {
     if (catalog.loaded && layoutPick && !pick) setLayoutPick('');
   }, [catalog.loaded, layoutPick, Boolean(pick)]); // eslint-disable-line react-hooks/exhaustive-deps
   const need = pictureNeed(pick);
+  // the reaction panel: the owner's size, else the chosen layout's, else decided by the picture's shape
+  const layoutPercent = pick?.item.reactionHeightRatio ? Math.round(pick.item.reactionHeightRatio * 100) : null;
+  const panelPercent = reactionSize ?? layoutPercent;
+  const canvasHeight = { portrait_4_5: 1350, square_1_1: 1080, story_9_16: 1920 }[canvasPreset] || 1350;
+  const framingPanelHeight = panelPercent ? Math.round((canvasHeight * panelPercent) / 100) : null;
   const twoReactions = pick?.kind === 'page' && pick.item.reactions === 2;
   const rowCaptions = pick?.kind === 'page' && pick.item.rowCaptions;
   const countProblem =
@@ -341,6 +351,7 @@ export default function CreateMemeForm({ onGenerated }) {
     setPunchline(template.punchline || '');
     setMemeType(template.memeType);
     setLayoutPick('');
+    setReactionSize(null);
 
     // Fetch sample assets and convert to File objects
     try {
@@ -484,6 +495,7 @@ export default function CreateMemeForm({ onGenerated }) {
     layout: {
       memeType,
       arrangement: 'auto',
+      ...(reactionSize ? { reactionHeightRatio: reactionSize / 100 } : {}),
       ...(pick?.kind === 'page' ? { preset: pick.id } : pick?.kind === 'saved' ? { formatId: pick.id } : {})
     },
     design: {
@@ -1039,7 +1051,7 @@ export default function CreateMemeForm({ onGenerated }) {
         <Step
           n={4}
           title={twoReactions ? 'Reaction scenes' : 'Reaction scene'}
-          hint={twoReactions ? 'Two pictures side by side in the bottom panel; the punchline runs across both.' : "Usually a 16:9 cinematic scene. The height is set automatically and the actors' eyelines stay in view."}
+          hint={twoReactions ? 'Two pictures side by side in the bottom panel; the punchline runs across both.' : "Usually a 16:9 cinematic scene. The panel fits the picture on its own, or set its size below."}
           done={Boolean(reactionFile) && (!twoReactions || Boolean(reactionFile2))}
         >
           <ImageDrop
@@ -1052,7 +1064,8 @@ export default function CreateMemeForm({ onGenerated }) {
             thumbClass="h-[72px] w-32"
             note={twoReactions ? 'The left half of the bottom panel.' : 'Goes in the bottom punchline section.'}
           />
-          {reactionFile?.file && !twoReactions && <ReactionFraming file={reactionFile.file} framing={framing} onFraming={setFraming} onNeedsChoice={setNeedsChoice} />}
+          <ReactionSize value={reactionSize} onChange={setReactionSize} layoutPercent={layoutPercent} />
+          {reactionFile?.file && !twoReactions && <ReactionFraming file={reactionFile.file} framing={framing} onFraming={setFraming} onNeedsChoice={setNeedsChoice} panelHeight={framingPanelHeight} />}
           <ReactionPicker
             disabled={loading}
             punchline={punchline}
