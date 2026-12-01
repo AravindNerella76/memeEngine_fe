@@ -33,6 +33,9 @@
   --info: 36 72 170;
   --info-soft: 226 234 252;
 
+  /* chart bars (one series = one hue). Validated: 3:1+ on the surface, in the lightness band (dataviz checks) */
+  --viz-1: 37 125 224;
+
   /* sticker shadows and modal backdrops have their own colours, so they stay right in Night studio */
   --shadow: 14 14 12;
   --scrim: 14 14 12;
@@ -66,6 +69,9 @@
   --warn-soft: 58 44 14;
   --info: 144 172 255;
   --info-soft: 26 34 62;
+
+  /* the same blue stepped for the night surface (validated against #23211D) */
+  --viz-1: 51 140 237;
 
   --shadow: 0 0 0;
   --scrim: 0 0 0;

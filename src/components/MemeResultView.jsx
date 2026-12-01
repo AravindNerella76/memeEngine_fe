@@ -1,12 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCircle2, Download, ExternalLink, GitBranch, HelpCircle, ImageOff, Info, Instagram, RotateCcw, ShieldCheck, Wand2 } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
+import { ArrowLeft, CalendarClock, Check, CheckCircle2, Download, ExternalLink, GitBranch, HelpCircle, ImageOff, Info, Instagram, RotateCcw, ShieldCheck, Wand2 } from 'lucide-react';
 import GenerationDetailsModal from './GenerationDetailsModal';
 import InstagramPublishModal from './InstagramPublishModal';
 import { API_BASE, apiFetch } from '../api';
 import { cachedJSON, peek } from '../lib/queryCache';
+import { scheduleApi, whenText } from '../lib/studioApi';
 import { MATCH_LABEL, providerName, RightsBadge, rightsSummary, sourceTypeText } from './ImageRights';
 import ReplaceImagesPanel from './imageChoice/ReplaceImagesPanel';
+import TryReactionsPanel from './reactions/TryReactionsPanel';
+import VideoPanel from './video/VideoPanel';
 import { KeyCaps, focusField, press, useShortcuts } from '../app/shortcuts';
 import { Alert, Badge, Button, Card, CardHeader, DataRow, Disclosure, EmptyState, Skeleton, Textarea, cn, friendlyDate, useAvailability, useDocumentTitle } from '../ui';
 
@@ -149,8 +152,29 @@ export default function MemeResultView({ meme: propMeme, onNewMeme, onMemeUpdate
   const [restoring, setRestoring] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showInstagramModal, setShowInstagramModal] = useState(false);
+  // how the publish dialog opens: picture or Reel (with its video), now or planned
+  const [publishSetup, setPublishSetup] = useState({ kind: 'image', mode: 'now', videoUrl: null });
+  const [planned, setPlanned] = useState([]);
   const [clarification, setClarification] = useState(null);
   const instructionsRef = useRef(null);
+
+  const routeMemeId = id || propMeme?.memeId || location.state?.meme?.memeId;
+  // posts of this meme that are planned, on their way, or failed (shown under the publish button)
+  const loadPlanned = useCallback(() => {
+    if (!routeMemeId) return;
+    scheduleApi
+      .list({ memeId: routeMemeId, status: 'scheduled,publishing,failed' })
+      .then(r => setPlanned(r.items))
+      .catch(() => setPlanned([]));
+  }, [routeMemeId]);
+  useEffect(() => {
+    loadPlanned();
+  }, [loadPlanned]);
+
+  const openPublish = setup => {
+    setPublishSetup({ kind: 'image', mode: 'now', videoUrl: null, ...setup });
+    setShowInstagramModal(true);
+  };
 
   useDocumentTitle(meme ? meme.content?.headline || meme.content?.topic || 'Meme' : 'Meme');
   const net = useAvailability({ internet: true }); // publishing and AI changes reach outside the studio
@@ -420,10 +444,35 @@ export default function MemeResultView({ meme: propMeme, onNewMeme, onMemeUpdate
 
           {/* Publish + download */}
           <Card pad="md" className="space-y-3">
-            <Button variant="primary" size="lg" className="w-full" onClick={() => setShowInstagramModal(true)} disabled={isLite || !net.ok} title={!net.ok ? net.reason : undefined} leftIcon={<Instagram className="h-[18px] w-[18px]" />} data-key-action="publish" aria-keyshortcuts="P">
-              Publish to Instagram
-              <KeyCaps keys="p" tone="marker" className="ml-1 opacity-80" />
-            </Button>
+            <div className="flex gap-2.5">
+              <Button variant="primary" size="lg" className="flex-1" onClick={() => openPublish({})} disabled={isLite || !net.ok} title={!net.ok ? net.reason : undefined} leftIcon={<Instagram className="h-[18px] w-[18px]" />} data-key-action="publish" aria-keyshortcuts="P">
+                Publish to Instagram
+                <KeyCaps keys="p" tone="marker" className="ml-1 opacity-80" />
+              </Button>
+              <Button variant="secondary" size="lg" onClick={() => openPublish({ mode: 'later' })} disabled={isLite} leftIcon={<CalendarClock className="h-[18px] w-[18px]" />} title="Plan it for a later time">
+                <span className="hidden sm:inline">Schedule</span>
+              </Button>
+            </div>
+
+            {planned.length > 0 && (
+              <Alert
+                tone={planned.some(p => p.status === 'failed') ? 'warn' : 'info'}
+                icon={CalendarClock}
+                compact
+                action={
+                  <Link to="/planner" className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink underline decoration-marker decoration-2 underline-offset-2 hover:decoration-ink">
+                    Planner
+                  </Link>
+                }
+              >
+                {planned.map(p => (
+                  <p key={p.postId}>
+                    <strong>{p.status === 'failed' ? 'Failed' : p.status === 'publishing' ? 'Posting now' : 'Planned'}</strong>
+                    {` · v${p.versionNumber} ${p.kind === 'reel' ? 'Reel' : 'post'} · ${whenText(p.scheduledFor)}`}
+                  </p>
+                ))}
+              </Alert>
+            )}
 
             {isPublishedOnInstagram && (
               <Alert
@@ -535,6 +584,23 @@ export default function MemeResultView({ meme: propMeme, onNewMeme, onMemeUpdate
             }}
           />
 
+          {/* The same meme with another reaction picture from the library */}
+          {!isLite && (
+            <TryReactionsPanel
+              key={`rx-${memeId}-${meme.currentVersion}`}
+              meme={meme}
+              isCurrent={activeVersionNumber === (meme.currentVersion || 1)}
+              onApplied={updated => {
+                setMeme(updated);
+                setActiveVersionNumber(updated.currentVersion);
+                if (onMemeUpdated) onMemeUpdated(updated);
+              }}
+            />
+          )}
+
+          {/* A 9:16 video of the version on screen, for Reels and WhatsApp Status */}
+          {!isLite && <VideoPanel memeId={memeId} version={activeVersionNumber} onPostReel={videoUrl => openPublish({ kind: 'reel', videoUrl })} />}
+
           {/* Where each subject image came from, and its rights label */}
           {showSources && (
             <Card pad="md">
@@ -615,6 +681,10 @@ export default function MemeResultView({ meme: propMeme, onNewMeme, onMemeUpdate
         onClose={() => setShowInstagramModal(false)}
         meme={meme}
         versionNumber={activeVersionNumber}
+        initialKind={publishSetup.kind}
+        initialMode={publishSetup.mode}
+        videoUrl={publishSetup.videoUrl}
+        onScheduled={loadPlanned}
         onPublished={res => {
           const updatedMeme = {
             ...meme,

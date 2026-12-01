@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Bell, HeartPulse, LayoutGrid, LayoutTemplate, Palette, SlidersHorizontal, Smile, Sparkles, Wand2 } from 'lucide-react';
+import { BarChart3, Bell, CalendarClock, HeartPulse, LayoutGrid, LayoutTemplate, Palette, SlidersHorizontal, Smile, Sparkles, Wand2 } from 'lucide-react';
 // The landing page ships with the app (see `eagerPage`); every other page is downloaded when first needed.
 import ViralAdaptationForm from '../components/ViralAdaptationForm';
 import { memeListPath } from '../lib/memeList';
@@ -144,6 +144,31 @@ export const PAGES = [
     mobile: true,
     keywords: 'house style five layouts reference',
     component: lazyPage(() => import('../components/StyleGuideView'))
+  },
+  {
+    id: 'planner',
+    key: 'p',
+    path: '/planner',
+    label: 'Planner',
+    short: 'Planner',
+    icon: CalendarClock,
+    group: 'Grow',
+    mobile: false,
+    keywords: 'schedule calendar plan later post instagram time queue reel',
+    component: lazyPage(() => import('../components/planner/PlannerPage')),
+    prefetch: () => warm('/api/schedule?status=failed', { ttl: 10_000 })
+  },
+  {
+    id: 'insights',
+    key: 'i',
+    path: '/insights',
+    label: 'Insights',
+    short: 'Insights',
+    icon: BarChart3,
+    group: 'Grow',
+    mobile: false,
+    keywords: 'analytics stats likes reach saves shares best time performance instagram numbers',
+    component: lazyPage(() => import('../components/insights/InsightsPage'))
   },
   {
     id: 'settings',

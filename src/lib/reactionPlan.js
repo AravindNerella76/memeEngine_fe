@@ -27,6 +27,30 @@ export function cropWindow(frame, aspect, focus) {
 }
 
 /**
+ * What a single-scene crop is cut from: the picture less a strip of a neighbouring picture cut off at an edge (the one
+ * frame the analysis found), or all of it when the owner said "use it as one picture" (split: false) or it is a stack
+ * used whole.
+ */
+export function singleArea(a, framing) {
+  const whole = { x: 0, y: 0, width: a.width, height: a.height };
+  return !a.stacked && framing?.split !== false && a.frames.length === 1 ? a.frames[0] : whole;
+}
+
+/** Whether the analysis left out a strip of a neighbouring picture at the top or bottom edge. */
+export function edgeStripsLeftOut(a) {
+  const f = !a.stacked && a.frames.length === 1 ? a.frames[0] : null;
+  return { top: Boolean(f && f.y > 0.5), bottom: Boolean(f && f.y + f.height < a.height - 0.5) };
+}
+
+/**
+ * Which ways a part can be dragged: its window is smaller than its frame that way (a picture that already fills the
+ * panel's width can only move up and down).
+ */
+export function movableAxes(part) {
+  return { x: part.src.width < part.frame.width - 0.5, y: part.src.height < part.frame.height - 0.5 };
+}
+
+/**
  * Draw rectangles for the panel. `framing` is the owner's choice, or null for automatic:
  *   { split?: boolean, frame?: number, fit?: 'whole', focus?: [{x,y}] }
  * Returns { parts: [{ src, dest, frame, focus }], kind, split, background?, enlargement } where kind is
@@ -71,25 +95,26 @@ export function planReactionPanel(a, framing, panel, anchorY = 0.36) {
       parts.push({ src: cropWindow(frame, dest.width / dest.height, f), dest, frame, focus: f });
     });
   } else {
+    const area = singleArea(a, framing);
     const point = framing?.focus?.[0];
     let src;
     let focus;
     if (point) {
       focus = { x: clamp01(point.x), y: clamp01(point.y) };
-      src = cropWindow(whole, aspect, focus);
+      src = cropWindow(area, aspect, focus);
     } else {
-      const imgAspect = a.width / a.height;
-      if (imgAspect > aspect) {
-        const w = a.height * aspect;
-        src = { x: (a.width - w) * 0.5, y: 0, width: w, height: a.height };
+      const areaAspect = area.width / area.height;
+      if (areaAspect > aspect) {
+        const w = area.height * aspect;
+        src = { x: area.x + (area.width - w) * 0.5, y: area.y, width: w, height: area.height };
       } else {
-        const h = a.width / aspect;
-        src = { x: 0, y: (a.height - h) * anchorY, width: a.width, height: h };
+        const h = area.width / aspect;
+        src = { x: area.x, y: area.y + (area.height - h) * anchorY, width: area.width, height: h };
       }
       src = { x: Math.max(0, src.x), y: Math.max(0, src.y), width: src.width, height: src.height };
-      focus = { x: clamp((src.x + src.width / 2) / a.width, 0, 1), y: clamp((src.y + src.height / 2) / a.height, 0, 1) };
+      focus = { x: clamp((src.x + src.width / 2 - area.x) / area.width, 0, 1), y: clamp((src.y + src.height / 2 - area.y) / area.height, 0, 1) };
     }
-    parts.push({ src, dest: fullPanel, frame: whole, focus });
+    parts.push({ src, dest: fullPanel, frame: area, focus });
   }
   return { parts, kind: split ? 'split' : 'single', split, enlargement: Math.max(...parts.map(p => p.dest.width / p.src.width)) };
 }

@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, FolderUp, ImagePlus, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, FolderUp, ImagePlus, Link2, TriangleAlert } from 'lucide-react';
 import { Alert, Button, Chips, Dialog, Field, Input, cn, formatBytes, useAvailability } from '../../ui';
 import { folderLabel, groupByFolder, isPictureFile, uploadReactions } from '../../lib/reactionLibrary';
+import { instagramPictureFile } from '../../lib/instagramLink';
 
 const MODES = [
   { value: 'files', label: 'Pictures', icon: ImagePlus },
@@ -41,10 +42,32 @@ export default function AddPicturesDialog({ open, onClose, folders, defaultFolde
     setProgress(null);
     setResult(null);
     setBusy(false);
+    setLink('');
+    setLinkNote(null);
   }, [open, defaultFolder, startMode]);
 
   const known = useMemo(() => new Set((folders || []).map(f => f.category)), [folders]);
   const pickFiles = list => setFiles(prev => [...prev, ...[...list].filter(isPictureFile).filter(f => !prev.some(p => p.name === f.name && p.size === f.size))]);
+
+  // an Instagram post link: the post's picture joins the pictures chosen above
+  const [link, setLink] = useState('');
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkNote, setLinkNote] = useState(null);
+  const addLink = async () => {
+    if (!link.trim()) return;
+    setLinkBusy(true);
+    setLinkNote(null);
+    try {
+      const { file, note } = await instagramPictureFile(link.trim());
+      pickFiles([file]);
+      setLink('');
+      setLinkNote(note ? { tone: 'warn', text: note } : { tone: 'ok', text: 'Added the picture of that post.' });
+    } catch (err) {
+      setLinkNote({ tone: 'bad', text: err.message });
+    } finally {
+      setLinkBusy(false);
+    }
+  };
   const pickFolder = list => setGroups(groupByFolder([...list]).map(g => ({ ...g, on: true })));
 
   const folderOk = folder.trim().length > 0;
@@ -165,6 +188,21 @@ export default function AddPicturesDialog({ open, onClose, folders, defaultFolde
                     </button>
                   </p>
                 )}
+              </div>
+              <div className="space-y-1.5">
+                <form
+                  className="flex gap-2"
+                  onSubmit={e => {
+                    e.preventDefault();
+                    addLink();
+                  }}
+                >
+                  <Input type="url" inputMode="url" value={link} onChange={e => setLink(e.target.value)} placeholder="…or an Instagram post link" aria-label="Instagram post link" className="min-w-0 flex-1 !py-2 font-mono !text-[13px]" disabled={busy || linkBusy} />
+                  <Button type="submit" variant="secondary" size="sm" className="h-[42px]" loading={linkBusy} disabled={busy || !link.trim()} leftIcon={<Link2 className="h-3.5 w-3.5" />}>
+                    Add
+                  </Button>
+                </form>
+                {linkNote && <p className={cn('text-[12px] font-medium', linkNote.tone === 'bad' ? 'text-bad' : linkNote.tone === 'warn' ? 'text-warn' : 'text-ok')}>{linkNote.text}</p>}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Folder" hint="Pick one you have, or type a new name.">

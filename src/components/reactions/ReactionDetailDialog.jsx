@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useState } from 'react';
-import { Trash2, Wand2 } from 'lucide-react';
-import { Button, Dialog, Field, Input, formatBytes, useAvailability, useConfirm, useToast } from '../../ui';
+import { Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { Badge, Button, Dialog, Field, Input, formatBytes, useAvailability, useConfirm, useToast } from '../../ui';
 import { bulkReactions, folderLabel, reactionFileUrl, updateReaction } from '../../lib/reactionLibrary';
+import { moodLabel } from '../../lib/studioApi';
 
 /** One picture, larger, with its folder, name and tags to edit, and the ways to use or remove it. */
 export default function ReactionDetailDialog({ image, folders, onClose, onChanged, onUse }) {
@@ -104,6 +105,27 @@ export default function ReactionDetailDialog({ image, folders, onClose, onChange
           <Field label="Tags" optional hint="Who or what is in it, separated by commas. Search looks at these.">
             {({ id }) => <Input id={id} value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g. brahmanandam, theatre" autoComplete="off" />}
           </Field>
+          {image.autoTags && (
+            <div className="rounded-md border border-line bg-paper/60 p-3">
+              <p className="mb-1.5 flex items-center gap-1.5 font-mono text-micro uppercase text-muted">
+                <Sparkles className="h-3 w-3" aria-hidden="true" /> What the AI sees
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {image.autoTags.moods.map(m => (
+                  <Badge key={m} tone="marker" size="sm">
+                    {moodLabel(m)}
+                  </Badge>
+                ))}
+                {image.autoTags.keywords.map(k => (
+                  <Badge key={k} tone="outline" size="sm">
+                    {k}
+                  </Badge>
+                ))}
+              </div>
+              {image.autoTags.text && <p className="mt-2 text-[12px] text-muted">Text on the picture: “{image.autoTags.text}”</p>}
+              <p className="mt-2 text-[11.5px] text-faint">Search and suggestions use these too. Your own tags above are never changed by the AI.</p>
+            </div>
+          )}
         </div>
       </div>
     </Dialog>

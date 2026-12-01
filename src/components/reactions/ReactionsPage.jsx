@@ -8,6 +8,7 @@ import AddPicturesDialog from './AddPicturesDialog';
 import { focusedGridItem, moveInGrid } from '../../lib/gridNav';
 import { feedback, focusField, press, useShortcuts } from '../../app/shortcuts';
 import ReactionDetailDialog from './ReactionDetailDialog';
+import AutoTagButton from './AutoTagButton';
 
 const PAGE = 48;
 
@@ -263,6 +264,7 @@ export default function ReactionsPage() {
         description="The pictures you use again and again, filed by situation and emotion. Pick one in a tap while you make a meme."
         actions={
           <>
+            {folders.loaded && folders.total > 0 && <AutoTagButton disabled={!net.ok} onFinished={() => load(true)} />}
             <Button variant="secondary" onClick={() => setAdding('folders')} leftIcon={<FolderUp className="h-4 w-4" />} disabled={!net.ok} title={net.ok ? undefined : net.reason}>
               Import folders
             </Button>

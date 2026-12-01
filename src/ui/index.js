@@ -11,6 +11,7 @@ export { OnlineProvider, useOnline, useAvailability } from './Online';
 export { default as Alert } from './Alert';
 export { default as Spinner } from './Spinner';
 export { default as Skeleton } from './Skeleton';
+export { default as Thumb } from './Thumb';
 export { default as EmptyState } from './EmptyState';
 export { default as Disclosure } from './Disclosure';
 export { default as PageHeader } from './PageHeader';
