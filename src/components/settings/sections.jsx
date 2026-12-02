@@ -4,6 +4,7 @@ import { ColorField, Group, NumberField, Segmented, SelectField, Switch, Toggle 
 import { getAt, HIGHLIGHT_RULE, pct, RIGHTS_LABELS, specAt } from './settingsModel';
 import { RIGHTS_STYLE } from '../ImageRights';
 import { Alert, Button, Chips, cn } from '../../ui';
+import LogoUpload from './LogoUpload';
 
 const ROLE_ORDER = ['heading', 'labels', 'supporting', 'punchline', 'caption'];
 const times = v => `${v}×`;
@@ -234,7 +235,8 @@ export function CanvasSection(props) {
         </div>
       </Group>
       {draft.canvas.watermark && (
-        <Group title="Your logo on every meme" description="The C/O Kanyaraasi logo, stamped on each meme when it is finished (on the studio and on WhatsApp). Memes made earlier keep the look they were made with.">
+        <Group title="Your logo on every meme" description="Your page logo, stamped on each meme when it is finished (on the studio and on WhatsApp). A meme can choose its own place in the Create form. Memes made earlier keep the look they were made with.">
+          <LogoUpload />
           <Toggle
             label="Logo on"
             checked={draft.canvas.watermark.enabled}
@@ -254,7 +256,7 @@ export function CanvasSection(props) {
             columns="grid-cols-2 sm:grid-cols-3"
           />
           <div className="grid-fit gap-5">
-            <NumberField label="Size" description="Width of the logo compared with the meme." {...bind(['canvas', 'watermark', 'size'])} format={pct} />
+            <NumberField label="Size" description="How big the logo is compared with the meme (a wide logo keeps its shape)." {...bind(['canvas', 'watermark', 'size'])} format={pct} />
             <NumberField label="Opacity" {...bind(['canvas', 'watermark', 'opacity'])} format={pct} />
           </div>
         </Group>

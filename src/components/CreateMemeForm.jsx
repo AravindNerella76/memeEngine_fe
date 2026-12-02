@@ -13,6 +13,7 @@ import { API_BASE, apiFetch } from '../api';
 import { cachedJSON } from '../lib/queryCache';
 import { ColorField, NumberField, Segmented, SelectField } from './settings/controls';
 import LivePreview from './create/LivePreview';
+import TextFromImage from './create/TextFromImage';
 import { KeyCaps, press, useShortcuts } from '../app/shortcuts';
 import { useManualPreview } from './create/useManualPreview';
 import { clearDraft, loadDraft, saveDraft } from './create/draft';
@@ -221,6 +222,7 @@ export default function CreateMemeForm({ onGenerated }) {
   const [shadowBlur, setShadowBlur] = useState(8);
   const [canvasPreset, setCanvasPreset] = useState('portrait_4_5');
   const [subjectFit, setSubjectFit] = useState('cover'); // 'cover' | 'contain'
+  const [logoPlace, setLogoPlace] = useState(''); // '' = as in Settings; else auto | top-left | ... | none
 
   // Status
   const [loading, setLoading] = useState(false);
@@ -509,6 +511,7 @@ export default function CreateMemeForm({ onGenerated }) {
       shadowBlur: Number(shadowBlur),
       canvasPreset,
       subjectFit,
+      watermarkPosition: logoPlace || undefined,
       reactionFraming: framingToSend(framing) || undefined
     },
     subjectLabels: subjectFiles.map(s => s.label.trim())
@@ -549,11 +552,7 @@ export default function CreateMemeForm({ onGenerated }) {
   const handleGenerate = async () => {
     setError(null);
 
-    // Validation
-    if (!topic.trim() && !headline.trim() && !statement.trim()) {
-      setError('Add a topic, a headline or a statement first.');
-      return;
-    }
+    // Validation (every text is optional: a meme can be pictures only)
     if (subjectFiles.length === 0) {
       setError('Add at least one subject image.');
       return;
@@ -629,7 +628,7 @@ export default function CreateMemeForm({ onGenerated }) {
     { keys: 'p', label: 'Show the preview', hidden: true, run: () => press('create-preview') }
   ]);
 
-  const textDone = Boolean(topic || headline || statement);
+  const textDone = Boolean(topic || headline || statement || punchline);
 
   return (
     <div className="pb-4">
@@ -780,18 +779,18 @@ export default function CreateMemeForm({ onGenerated }) {
         </Step>
 
         {/* 2. Text */}
-        <Step n={2} title="Words" hint="What the meme says. A topic, headline or statement is needed; the punchline is optional." done={textDone}>
+        <Step n={2} title="Words" hint="What the meme says. Everything here is optional. The scan button next to a field reads its words from a screenshot." done={textDone}>
           <div className="space-y-5">
             <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Subject / topic" hint="Required unless you give a headline or statement.">
+              <Field label="Subject / topic" optional hint="For your gallery and the caption; not drawn on the meme." right={<TextFromImage field="topic" what="the topic" onText={setTopic} />}>
                 {({ id }) => <Input id={id} value={topic} onChange={e => setTopic(e.target.value)} placeholder="e.g. Lord Vishnu facts / net worth comparison" />}
               </Field>
-              <Field label="Top headline banner" optional hint="Shown in the yellow header bar.">
+              <Field label="Top headline banner" optional hint="Shown in the header bar. Wrap words in *stars* to make them yellow." right={<TextFromImage field="headline" what="the headline" onText={setHeadline} />}>
                 {({ id }) => <Input id={id} value={headline} onChange={e => setHeadline(e.target.value)} placeholder="e.g. OG CENSOR REPORT" className="font-semibold" />}
               </Field>
             </div>
 
-            <Field label="Statement / news quote" optional hint="For Trending News memes.">
+            <Field label="Statement / news quote" optional hint="For Trending News memes. The AI picks the yellow words; to pick them yourself, wrap them in *stars*." right={<TextFromImage field="statement" what="the statement" onText={setStatement} />}>
               {({ id }) => (
                 <Textarea id={id} rows={2} value={statement} onChange={e => setStatement(e.target.value)} placeholder="e.g. CHIRANJEEVI GAVE UP REMUNERATION FOR BHOLA SHANKAR… - PRODUCER ANIL SUNKARA" />
               )}
@@ -821,14 +820,19 @@ export default function CreateMemeForm({ onGenerated }) {
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Reaction tag" optional hint="A short caption on the reaction panel.">
+              <Field label="Reaction tag" optional hint="A short caption on the reaction panel." right={<TextFromImage field="context" what="the reaction tag" onText={setReactionContext} />}>
                 {({ id }) => <Input id={id} value={reactionContext} onChange={e => setReactionContext(e.target.value)} placeholder="e.g. * BOSS AND AKHIL or * THEATRE AUDIENCE" />}
               </Field>
               <Field
                 label="Punchline"
                 optional
                 hint="Telugu or English. Used exactly as typed. Leave it empty for the reaction picture alone."
-                right={<span className="tabular font-mono text-[12px] text-muted" aria-live="off">{punchline.length} chars</span>}
+                right={
+                  <span className="flex items-center gap-1">
+                    <span className="tabular font-mono text-[12px] text-muted" aria-live="off">{punchline.length} chars</span>
+                    <TextFromImage field="punchline" what="the punchline" onText={setPunchline} />
+                  </span>
+                }
               >
                 {({ id }) => (
                   <Textarea
@@ -998,13 +1002,16 @@ export default function CreateMemeForm({ onGenerated }) {
                         Row caption is on picture {idx}
                       </p>
                     ) : (
-                      <Input
-                        value={item.label}
-                        onChange={e => updateSubjectLabel(idx, e.target.value)}
-                        placeholder={rowCaptions ? `Row ${idx / 2 + 1} caption` : 'Caption (e.g. 7 GATES OF VAIKUNTAM)'}
-                        aria-label={rowCaptions ? `Caption for row ${idx / 2 + 1}` : `Caption for subject ${idx + 1}`}
-                        className="!py-2 !text-[13px]"
-                      />
+                      <div className="flex items-center gap-1">
+                        <Input
+                          value={item.label}
+                          onChange={e => updateSubjectLabel(idx, e.target.value)}
+                          placeholder={rowCaptions ? `Row ${idx / 2 + 1} caption` : 'Caption (e.g. 7 GATES OF VAIKUNTAM)'}
+                          aria-label={rowCaptions ? `Caption for row ${idx / 2 + 1}` : `Caption for subject ${idx + 1}`}
+                          className="!py-2 !text-[13px]"
+                        />
+                        <TextFromImage field="label" what={rowCaptions ? `the row ${idx / 2 + 1} caption` : `the caption of subject ${idx + 1}`} onText={t => updateSubjectLabel(idx, t)} />
+                      </div>
                     )}
                     <div className="flex items-center justify-between border-t border-line pt-2">
                       <span className="flex items-center gap-1 font-mono text-[11.5px] text-muted">
@@ -1132,6 +1139,21 @@ export default function CreateMemeForm({ onGenerated }) {
                 { value: 'square_1_1', label: '1:1', hint: '1080 × 1080' },
                 { value: 'story_9_16', label: '9:16', hint: '1080 × 1920' }
               ]}
+            />
+            <Segmented
+              label="Logo"
+              value={logoPlace}
+              onChange={setLogoPlace}
+              options={[
+                { value: '', label: 'As in Settings' },
+                { value: 'auto', label: 'Automatic', hint: 'Centre, above the text' },
+                { value: 'top-left', label: 'Top left' },
+                { value: 'top-right', label: 'Top right' },
+                { value: 'bottom-left', label: 'Bottom left' },
+                { value: 'bottom-right', label: 'Bottom right' },
+                { value: 'none', label: 'No logo' }
+              ]}
+              columns="grid-cols-2 sm:grid-cols-4"
             />
           </div>
         </Step>

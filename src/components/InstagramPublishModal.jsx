@@ -99,7 +99,8 @@ export default function InstagramPublishModal({ isOpen, onClose, meme, versionNu
     const lines = [];
     if (punchline) lines.push(punchline);
     if (headline && headline !== punchline) lines.push(`\n${headline}`);
-    if (topic && topic !== headline && topic !== punchline) lines.push(`\n📌 ${topic}`);
+    // "Untitled meme" is the server's name for a meme made with no words: not caption material
+    if (topic && topic !== headline && topic !== punchline && topic !== 'Untitled meme') lines.push(`\n📌 ${topic}`);
     lines.push('\nFollow @kanyaraasi_memes for more Telugu memes & comedy! 🎯');
 
     setCaption(lines.join('\n'));
