@@ -261,6 +261,38 @@ export function CanvasSection(props) {
           </div>
         </Group>
       )}
+      {draft.canvas.credit && (
+        <Group title="Credit line of a quote" description='A last line starting with "~" or "-" ("~ BEN STOKES ON M.S DHONI"), or the words after a " ~ ", drawn apart from the quote the way the pages set it.'>
+          <Toggle
+            label="Style the credit line apart"
+            checked={draft.canvas.credit.enabled}
+            defaultValue={bind(['canvas', 'credit', 'enabled']).defaultValue}
+            onChange={v => set(['canvas', 'credit', 'enabled'], v)}
+          />
+          <Segmented
+            label="Side"
+            {...bind(['canvas', 'credit', 'align'])}
+            options={[
+              { value: 'left', label: 'Left' },
+              { value: 'center', label: 'Centre' },
+              { value: 'right', label: 'Right' }
+            ]}
+          />
+          <Segmented
+            label="Colour"
+            {...bind(['canvas', 'credit', 'color'])}
+            options={[
+              { value: 'highlight', label: 'Highlight', hint: 'The yellow' },
+              { value: 'text', label: 'Text colour', hint: 'The white' }
+            ]}
+            columns="grid-cols-2"
+          />
+          <div className="grid-fit gap-5">
+            <NumberField label="Size" description="Compared with the quote." {...bind(['canvas', 'credit', 'size'])} format={pct} />
+            <NumberField label="Space above" {...bind(['canvas', 'credit', 'gap'])} />
+          </div>
+        </Group>
+      )}
       <Note icon={Lock}>The arrangement of images (columns, grids, stacked rows) is always taken from the reference automatically. There is no manual positioning.</Note>
     </div>
   );
