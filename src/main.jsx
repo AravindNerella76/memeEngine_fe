@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import Gate from './auth/Gate.jsx';
+import PhoneSendPage from './components/PhoneSendPage.jsx';
 import { AuthProvider } from './auth/AuthProvider.jsx';
 import { ThemeProvider } from './theme/ThemeProvider.jsx';
 import { BusyProvider, ConfirmProvider, OnlineProvider, ToastProvider } from './ui';
@@ -9,11 +10,14 @@ import { pageForPath, preloadPage } from './app/routes';
 import './fonts';
 import './index.css';
 
+// The phone side of "Add from phone": its own page, with no sign-in and none of the studio around it
+const phonePage = window.location.pathname === '/phone';
+
 // Start downloading this page's code right now, in parallel with the sign-in check, instead of after it
-preloadPage(pageForPath(window.location.pathname));
+if (!phonePage) preloadPage(pageForPath(window.location.pathname));
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
+  phonePage ? <PhoneSendPage /> : <React.StrictMode>
     <BrowserRouter>
       <ToastProvider>
         <ThemeProvider>

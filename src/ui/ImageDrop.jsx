@@ -5,6 +5,7 @@ import { Kbd } from './Badge';
 import { MOD_KEY } from '../app/platform';
 import { cn } from './cn';
 import Spinner from './Spinner';
+import PhoneUploadButton from './PhoneUpload';
 import { ACCEPT_PICTURES, isHeicFile, isPictureFile, toBrowserImage } from '../lib/heic';
 import { instagramPictureFile } from '../lib/instagramLink';
 
@@ -201,7 +202,10 @@ export default function ImageDrop({ value, onChange, onReject, title, hint, icon
     return (
       <div className="flex flex-col gap-2">
         {zone}
-        <LinkRow disabled={disabled} onPicked={onChange} onReject={onReject} />
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+          <LinkRow disabled={disabled} onPicked={onChange} onReject={onReject} />
+          <PhoneUploadButton disabled={disabled || Boolean(converting)} onPick={file => take([file])} />
+        </div>
       </div>
     );
   }
@@ -236,6 +240,9 @@ export default function ImageDrop({ value, onChange, onReject, title, hint, icon
           <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onChange(null)} leftIcon={<Trash2 className="h-3.5 w-3.5" />}>
             Remove
           </Button>
+        </div>
+        <div className="mt-2">
+          <PhoneUploadButton disabled={disabled} onPick={file => take([file])} />
         </div>
         {allowLink && (
           <div className="mt-2">
