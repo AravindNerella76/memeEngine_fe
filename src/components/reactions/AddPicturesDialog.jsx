@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, FolderUp, ImagePlus, Link2, TriangleAlert } from 'lucide-react';
-import { Alert, Button, Chips, Dialog, Field, Input, cn, formatBytes, useAvailability } from '../../ui';
+import { Alert, Button, Chips, Dialog, Field, Input, cn, formatBytes, useAvailability, PhoneUploadButton } from '../../ui';
 import { folderLabel, groupByFolder, isPictureFile, uploadReactions } from '../../lib/reactionLibrary';
 import { instagramPictureFile } from '../../lib/instagramLink';
 
@@ -180,6 +180,9 @@ export default function AddPicturesDialog({ open, onClose, folders, defaultFolde
                   Choose pictures
                 </Button>
                 <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jfif,.heic,.heif" className="sr-only" tabIndex={-1} onChange={e => (pickFiles(e.target.files), (e.target.value = ''))} />
+                <div className="mt-3">
+                  <PhoneUploadButton multiple disabled={busy} onPick={pickFiles} />
+                </div>
                 {files.length > 0 && (
                   <p className="mt-3 text-[13px] text-muted">
                     <strong className="text-ink">{files.length}</strong> chosen · {formatBytes(files.reduce((n, f) => n + f.size, 0))}{' '}

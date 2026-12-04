@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ACCEPT_PICTURES, isHeicFile, toBrowserImages } from '../lib/heic';
 import { AlertCircle, Check, ImageOff, LayoutTemplate, Pencil, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { API_BASE, apiFetch } from '../api';
-import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton, Spinner, cn, formatBytes, friendlyDate, useConfirm, useDocumentTitle, useToast } from '../ui';
+import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton, Spinner, cn, formatBytes, friendlyDate, useConfirm, useDocumentTitle, useToast, PhoneUploadButton } from '../ui';
 import { press, useShortcuts } from '../app/shortcuts';
 
 const OK_TYPES = /^image\/(jpeg|png|webp)$/;
@@ -83,6 +83,9 @@ function DropZone({ onFiles, disabled }) {
           e.target.value = '';
         }}
       />
+      <div className="mt-3">
+        <PhoneUploadButton multiple disabled={disabled} onPick={take} />
+      </div>
     </div>
   );
 }

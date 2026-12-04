@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ScanText } from 'lucide-react';
 import { API_BASE, apiFetch } from '../../api';
 import { ACCEPT_PICTURES } from '../../lib/heic';
-import { Button, Spinner, useToast } from '../../ui';
+import { Button, PhoneUploadButton, Spinner, useToast } from '../../ui';
 
 /**
  * "Words from a picture" for one text field: the owner picks a screenshot (a tweet, a news card, a quote) and the AI's
@@ -55,6 +55,7 @@ export default function TextFromImage({ field, onText, what = 'this field', disa
       >
         {busy ? <Spinner className="h-4 w-4" /> : <ScanText className="h-4 w-4" />}
       </Button>
+      <PhoneUploadButton iconOnly label={`Read ${what} from a picture on your phone`} disabled={disabled || busy} onPick={read} />
       <input
         ref={input}
         type="file"

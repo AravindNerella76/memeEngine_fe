@@ -11,9 +11,11 @@ const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 
 /**
  * "Add from phone": a QR code that opens a send-only page on the phone; pictures sent there show up here and the one
- * clicked is used. The link lasts a few minutes and is closed with the dialog.
+ * clicked is used (with `multiple`, tick several and add them together). The link lasts a few minutes and is closed
+ * with the dialog.
  */
-function PhoneDialog({ onClose, onPick }) {
+function PhoneDialog({ multiple, onClose, onPick }) {
+  const [ticked, setTicked] = useState([]); // picture ids, in the order they were ticked
   const [box, setBox] = useState(null); // { id, token, expiresInSeconds }
   const [pictures, setPictures] = useState([]); // { id, file, preview }
   const [error, setError] = useState('');
@@ -84,7 +86,27 @@ function PhoneDialog({ onClose, onPick }) {
   }, [round]);
 
   return (
-    <Dialog open onClose={onClose} size="sm" icon={Smartphone} title="Add from your phone" description="Scan the code with your phone's camera, choose photos, then click one here.">
+    <Dialog
+      open
+      onClose={onClose}
+      size="sm"
+      icon={Smartphone}
+      title="Add from your phone"
+      description={`Scan the code with your phone's camera, choose photos, then ${multiple ? 'tick the ones to add' : 'click one here'}.`}
+      footer={
+        multiple && (
+          <div className="flex justify-end">
+            <Button
+              variant="primary"
+              disabled={!ticked.length}
+              onClick={() => onPick(ticked.map(id => pictures.find(p => p.id === id)?.file).filter(Boolean))}
+            >
+              Add {ticked.length || ''} {ticked.length === 1 ? 'picture' : 'pictures'}
+            </Button>
+          </div>
+        )
+      }
+    >
       <div className="flex flex-col items-center gap-4 text-center">
         {error ? (
           <>
@@ -106,8 +128,17 @@ function PhoneDialog({ onClose, onPick }) {
           <ul className="grid w-full grid-cols-3 gap-2">
             {pictures.map(p => (
               <li key={p.id}>
-                <button type="button" onClick={() => onPick(p.file)} aria-label={`Use ${p.file.name}`} className="block aspect-square w-full overflow-hidden rounded border-2 border-line hover:border-ink focus-visible:border-ink">
+                <button
+                  type="button"
+                  onClick={() => (multiple ? setTicked(t => (t.includes(p.id) ? t.filter(id => id !== p.id) : [...t, p.id])) : onPick(p.file))}
+                  aria-label={`${multiple ? 'Tick' : 'Use'} ${p.file.name}`}
+                  aria-pressed={multiple ? ticked.includes(p.id) : undefined}
+                  className={`relative block aspect-square w-full overflow-hidden rounded border-2 hover:border-ink focus-visible:border-ink ${ticked.includes(p.id) ? 'border-ink ring-[3px] ring-marker' : 'border-line'}`}
+                >
                   <img src={p.preview} alt="" className="h-full w-full object-cover" />
+                  {ticked.includes(p.id) && (
+                    <span className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full border-2 border-ink bg-marker text-[12px] font-bold text-ink">{ticked.indexOf(p.id) + 1}</span>
+                  )}
                 </button>
               </li>
             ))}
@@ -120,19 +151,27 @@ function PhoneDialog({ onClose, onPick }) {
   );
 }
 
-export default function PhoneUploadButton({ disabled, onPick }) {
+/** `onPick(file)`, or `onPick(files)` with `multiple`. `iconOnly` for tight rows next to a text field. */
+export default function PhoneUploadButton({ disabled, onPick, multiple, iconOnly, label = 'add from your phone' }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" disabled={disabled} onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-3 underline decoration-marker decoration-2 underline-offset-2 hover:text-ink disabled:opacity-50">
-        <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> add from your phone
-      </button>
+      {iconOnly ? (
+        <Button variant="ghost" size="icon-sm" disabled={disabled} onClick={() => setOpen(true)} aria-label={label} title={label}>
+          <Smartphone className="h-4 w-4" />
+        </Button>
+      ) : (
+        <button type="button" disabled={disabled} onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-3 underline decoration-marker decoration-2 underline-offset-2 hover:text-ink disabled:opacity-50">
+          <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+        </button>
+      )}
       {open && (
         <PhoneDialog
+          multiple={multiple}
           onClose={() => setOpen(false)}
-          onPick={file => {
+          onPick={picked => {
             setOpen(false);
-            onPick(file);
+            onPick(picked);
           }}
         />
       )}

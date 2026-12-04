@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ImageIcon, Link2, Search, Upload, X } from 'lucide-react';
 import { API_BASE, apiFetch } from '../../api';
-import { Alert, Button, Chips, Input, Spinner, cn } from '../../ui';
+import { Alert, Button, Chips, Input, Spinner, cn, PhoneUploadButton } from '../../ui';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.jfif,.png,.webp,.heic,.heif'; // the server converts HEIC
 
@@ -205,6 +205,7 @@ export default function ImagePicker({ defaultQuery = '', memeId, slot, onPick, o
             <Upload className="mx-auto mb-1.5 h-5 w-5 text-ink" aria-hidden="true" />
             <span className="font-semibold text-ink">Choose a JPEG, PNG or WebP image</span>
           </label>
+          <PhoneUploadButton disabled={busy} onPick={upload} />
           {staged && (
             <div className="space-y-2.5">
               <StagedCard item={staged} />

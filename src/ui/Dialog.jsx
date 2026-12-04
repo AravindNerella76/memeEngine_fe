@@ -20,6 +20,8 @@ export function lockScroll() {
   };
 }
 
+const openStack = []; // dialogs in the order they opened: only the last one takes the keyboard
+
 const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 const SIZES = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' };
 
@@ -43,7 +45,11 @@ export function Dialog({ open, onClose, title, description, size = 'md', tone = 
     const panel = panelRef.current;
     (panel.querySelector('[data-autofocus]') || panel).focus({ preventScroll: true });
 
+    const me = {};
+    openStack.push(me);
+
     const onKey = e => {
+      if (openStack[openStack.length - 1] !== me) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         onCloseRef.current?.();
@@ -70,6 +76,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', tone = 
     document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('keydown', onKey, true);
+      openStack.splice(openStack.indexOf(me), 1);
       unlock();
       if (previous && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
     };

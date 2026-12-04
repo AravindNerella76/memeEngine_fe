@@ -18,6 +18,7 @@ export { default as PageHeader } from './PageHeader';
 export { default as Chips } from './Chips';
 export { LogoMark } from './Logo';
 export { default as Greeting, greetingFor } from './Greeting';
+export { default as PhoneUploadButton } from './PhoneUpload';
 export { default as ImageDrop, useImageSlot, makeImageItem, isImageFile, formatBytes } from './ImageDrop';
 export { useDocumentTitle, friendlyDate } from './hooks';
 export { Elapsed, ElapsedTitle, useElapsed } from './Elapsed';

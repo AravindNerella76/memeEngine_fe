@@ -17,7 +17,7 @@ import TextFromImage from './create/TextFromImage';
 import { KeyCaps, press, useShortcuts } from '../app/shortcuts';
 import { useManualPreview } from './create/useManualPreview';
 import { clearDraft, loadDraft, saveDraft } from './create/draft';
-import { Alert, Badge, Button, Card, Dialog, Field, ImageDrop, Input, PageHeader, Textarea, cn, isImageFile, makeImageItem, useDocumentTitle, useImageSlot, useAvailability, useToast } from '../ui';
+import { Alert, Badge, Button, Card, Dialog, Field, ImageDrop, Input, PageHeader, PhoneUploadButton, Textarea, cn, isImageFile, makeImageItem, useDocumentTitle, useImageSlot, useAvailability, useToast } from '../ui';
 
 /** Shown in the preview until the person types theirs (never sent for a real meme). */
 
@@ -895,6 +895,9 @@ export default function CreateMemeForm({ onGenerated }) {
               <span className="mt-0.5 block text-[13px] text-muted">Select 1 to 4 or more photos: characters, movie scenes, collage items.</span>
             </span>
           </label>
+          <div className="mt-2">
+            <PhoneUploadButton multiple onPick={addSubjects} />
+          </div>
           <form
             className="mt-2.5 flex gap-2"
             onSubmit={e => {

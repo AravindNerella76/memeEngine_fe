@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw, Upload } from 'lucide-react';
 import { API_BASE, apiFetch } from '../../api';
-import { Button, useToast } from '../../ui';
+import { Button, useToast, PhoneUploadButton } from '../../ui';
 
 /**
  * The logo stamped on memes: the one in use, a new upload, or back to the built-in one. Saved on the server at once
@@ -74,6 +74,7 @@ export default function LogoUpload() {
           <Button variant="dark" size="sm" loading={busy} onClick={() => input.current?.click()} leftIcon={<Upload className="h-3.5 w-3.5" />}>
             Upload new logo
           </Button>
+          <PhoneUploadButton disabled={busy} onPick={upload} />
           {info?.source === 'uploaded' && (
             <Button variant="ghost" size="sm" disabled={busy} onClick={() => send({ method: 'DELETE' }, 'Back to the built-in logo.')} leftIcon={<RotateCcw className="h-3.5 w-3.5" />}>
               Use the built-in logo
