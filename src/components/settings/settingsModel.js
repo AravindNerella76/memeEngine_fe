@@ -33,7 +33,10 @@ export const whatsappApi = {
   status: live => request('GET', `/api/whatsapp/status${live ? '?check=1' : ''}`),
   save: body => request('PUT', '/api/whatsapp/credentials', body),
   /** Removes one saved value (accessToken, phoneNumberId, verifyToken, appSecret, allowedPhone); the server setting applies again. */
-  clear: field => request('DELETE', `/api/whatsapp/credentials${field ? `?field=${encodeURIComponent(field)}` : ''}`)
+  clear: field => request('DELETE', `/api/whatsapp/credentials${field ? `?field=${encodeURIComponent(field)}` : ''}`),
+  members: () => request('GET', '/api/whatsapp/members'),
+  updateMember: (phone, patch) => request('PUT', `/api/whatsapp/members/${encodeURIComponent(phone)}`, patch),
+  activity: phone => request('GET', `/api/whatsapp/activity${phone ? `?phone=${encodeURIComponent(phone)}` : ''}`)
 };
 
 export const instagramApi = {

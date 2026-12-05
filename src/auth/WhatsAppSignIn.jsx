@@ -397,7 +397,7 @@ export default function WhatsAppSignIn({ compact = false, onUsePassword }) {
               </Button>
               <ol className="space-y-2 text-[13.5px] leading-snug text-ink-3">
                 <Step n={1}>WhatsApp opens with the code already typed.</Step>
-                <Step n={2}>Send it from your allowed number.</Step>
+                <Step n={2}>Send it from an owner number.</Step>
                 <Step n={3}>Come back here: the studio opens by itself.</Step>
               </ol>
             </>
